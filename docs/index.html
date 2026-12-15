@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The World Beyond: Odyssey · One World, Two Coding Paths</title>
+<style>
+ *{box-sizing:border-box} body{margin:0;background:#120f2e;color:#f4f0ff;font:15px/1.55 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+ canvas{display:block;width:100vw;height:100vh;touch-action:none}
+ .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(160deg,#1c1640ee,#0e0b26f2);border:1px solid #ffffff2e;border-radius:18px;padding:22px 28px;box-shadow:0 24px 70px #0009}
+ [hidden]{display:none!important}
+ h2{margin:0 0 8px;font:600 30px/1.2 Georgia,serif;letter-spacing:.04em;color:#ffe2b8;text-shadow:0 0 24px #ff9d7a66}
+ #hud{position:fixed;left:16px;top:14px;background:#0e0b26b0;border:1px solid #ffffff22;border-radius:12px;padding:8px 14px}
+ #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
+ #hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:calc(100vw - 24px);font-size:13px}
+ #hud #dots{margin:0}
+ #hud button{margin:0;padding:7px 12px;font-size:12px;background:#ffffff12}
+ #hud button:hover{background:#ffffff25}
+ #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600}
+ #academy{width:min(760px,95vw);background:radial-gradient(ellipse at 50% 0%,#44316f 0%,#1b153d 48%,#0b0920 100%);border:1px solid #c7a7ff66}
+ #academy h2{font-size:32px} #academyWorld{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+ #academyWorld button{flex:1;min-width:130px;margin:0;background:#ffffff12}
+ #academyWorld button.active{background:#8c65d9;border-color:#e4cfff}
+ #academyStudy,#academyQuizBox{padding:16px;background:#ffffff0b;border:1px solid #ffffff1c;border-radius:14px}
+ #academy .academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #academy button{margin:4px} #academy pre{white-space:pre-wrap}
+ #academy #academyAnswers button{width:100%;margin:0;text-align:left}
+ #academy #academyAnswers button:disabled{opacity:1;cursor:default}
+ #academy #academyFeedback{min-height:28px;color:#ffe0a8}
+ #academyProgress{height:7px;background:#ffffff20;border-radius:8px;overflow:hidden;margin:10px 0}
+ #academyProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#63d7ff,#c69aff);transition:width .25s}
+ #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
+ #win{width:min(650px,94vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#73522d 0%,#24183e 55%,#0d0a22 100%);border:1px solid #ffe0a888;box-shadow:0 0 70px #ffd76a33,0 24px 70px #000b}
+ #win h2{font-size:38px;color:#ffe7a8;text-shadow:0 0 28px #ffbf45aa}
+ .treasure-art{font-size:64px;line-height:1.25;filter:drop-shadow(0 0 20px #ffd76a);animation:treasurePulse 2s ease-in-out infinite}
+ @keyframes treasurePulse{50%{transform:translateY(-7px) scale(1.06);filter:drop-shadow(0 0 34px #fff0a0)}}
+ #win p{max-width:490px;margin:12px auto;color:#e7dcff}
+ .win-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+ .win-actions button{margin:0;min-width:190px}
+ #winAcademy{background:linear-gradient(100deg,#e8b75d,#bd7b39);color:#21152a;border:0;font-weight:700}
+ #again{background:#ffffff12;border:1px solid #ffffff35;font-weight:600}
+ #tip{font-size:13px;letter-spacing:.01em}
+ #start{width:min(850px,96vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#514078,#1c153c 54%,#0a091d);border-color:#e5c78b66}
+ .start-mark{font-size:52px;filter:drop-shadow(0 0 18px #f3c66c);animation:floatMark 3s ease-in-out infinite}
+ @keyframes floatMark{50%{transform:translateY(-9px) rotate(-3deg)}}
+ .start-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0 10px;text-align:left}
+ .choice-card{min-height:190px;padding:20px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#ffffff16,#ffffff06);transition:.22s}
+ .choice-card:hover{transform:translateY(-5px);border-color:#f3d18a;box-shadow:0 12px 36px #0007}
+ .choice-art{height:48px;margin-bottom:10px;position:relative;filter:drop-shadow(0 0 12px #ffda8b)}
+ .crest{display:block;width:54px;height:48px;margin:auto;background:linear-gradient(145deg,#f5d98c,#8c6c36);clip-path:polygon(50% 0,92% 17%,85% 70%,50% 100%,15% 70%,8% 17%)}
+ .botanical-art:before{content:"";position:absolute;left:calc(50% - 2px);top:2px;width:4px;height:42px;background:#8de0a8;border-radius:4px}
+ .botanical-art:after{content:"";position:absolute;left:calc(50% - 19px);top:8px;width:38px;height:29px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#c3f2a0,#3eaa76);transform:rotate(-25deg)}
+ .palace-art:before{content:"";position:absolute;left:calc(50% - 28px);bottom:1px;width:56px;height:34px;background:linear-gradient(90deg,#e5d7ad,#b99b60);clip-path:polygon(0 100%,0 35%,22% 35%,22% 0,39% 0,39% 35%,61% 35%,61% 0,78% 0,78% 35%,100% 35%,100% 100%)}
+ .palace-art:after{content:"";position:absolute;left:calc(50% - 4px);bottom:1px;width:8px;height:20px;background:#5b4931;border-radius:8px 8px 0 0}
+ .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
+ .choice-card button,.choice-card a.btn{width:100%;margin:8px 0 0;text-align:center}
+ .language-card{position:relative;overflow:hidden;min-height:225px;background:linear-gradient(145deg,#ffffff18,#ffffff05)}
+ .language-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-55px;top:-70px;filter:blur(2px);opacity:.24;pointer-events:none}
+ .python-card{border-color:#8ed7a766;background:linear-gradient(145deg,#245b4c88,#132c3caa)}
+ .python-card:after{background:#83ffc2;box-shadow:0 0 70px 35px #83ffc2}
+ .go-card{border-color:#d8c18b99;background:linear-gradient(145deg,#6d684aee,#343c2cdd)}
+ .go-card:after{background:#e3c77a;box-shadow:0 0 70px 35px #e3c77a}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
+ .choice-card .secondary-path{width:100%;margin:7px 0 0;background:#ffffff12;border:1px solid #ffffff35;font-size:13px}
+ #difficulty{z-index:5;text-align:center;width:min(500px,94vw);background:radial-gradient(ellipse at 50% 0%,#7c426c,#291638 65%,#100a20);border-color:#ffb8df88}
+ #difficulty button{min-width:180px}
+ .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
+ .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
+ .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
+ .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
+ #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
+ .offer-flyer{position:fixed;z-index:1000;pointer-events:none;font-size:30px;filter:drop-shadow(0 0 10px #ffd66e);transition:transform .72s cubic-bezier(.2,.85,.25,1),opacity .72s ease;will-change:transform,opacity}\n #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
+ #academyWorld{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+ #academyWorld button{flex:1;min-width:150px;margin:0;padding:12px;background:#ffffff0d;border:1px solid #ffffff25}
+ #academyWorld button.active{background:linear-gradient(120deg,#8a68c9,#5b4d91);border-color:#f1d18a;box-shadow:0 0 18px #c9a7ff35}
+ #academyProgress{height:8px;background:#ffffff1c;border-radius:10px;overflow:hidden;margin:12px 0 18px}
+ #academyProgress i{display:block;height:100%;background:linear-gradient(90deg,#e8bd6d,#bd8cff);transition:width .35s}
+ #academyStudy,#academyQuizBox{padding:22px;background:linear-gradient(145deg,#ffffff12,#ffffff05);border:1px solid #ffffff25;border-radius:18px;min-height:270px}
+ #academyLessonName{font:600 25px Georgia,serif;color:#ffe2b8;margin:8px 0}
+ #academyExplain{font-size:16px;line-height:1.8;color:#e8e0ff}
+ #academyCode{padding:16px;background:#070517;border-left:3px solid #e7bb70;border-radius:10px;color:#c9f2ff;white-space:pre-wrap;overflow:auto}
+ #academyTip{padding:12px 15px;border-radius:10px;background:#e6bd6b14;color:#f3dcae;line-height:1.7}
+ #academyAnswers{display:grid;grid-template-columns:1fr;gap:10px}
+ #academyAnswers button{margin:0;text-align:left}#academyAnswers button:disabled{opacity:1}
+ #academyFeedback{min-height:45px;color:#ffe0a8;line-height:1.6}
+ #academyNext{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ @media(max-width:600px){.start-choices{grid-template-columns:1fr}.choice-card{min-height:0}#academy{padding:16px}#academyStudy,#academyQuizBox{padding:16px}}
+ @media(max-width:560px){#academy .academy-grid{grid-template-columns:1fr} #academy{padding:16px}}
+ #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
+ #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
+ #book h3{margin:14px 0 2px;color:#ffc9a8} #book p{margin:0;white-space:pre-line}
+ button:disabled{opacity:.4}
+ #tip{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#0e0b26c0;border-radius:30px;padding:8px 20px;text-align:center;width:max-content;max-width:94vw}
+ #tip:empty{display:none}
+ .lesson-kicker{font-size:11px;letter-spacing:.16em;color:#bda6ff;font-weight:700;margin-bottom:8px}
+ #puzzle{width:min(650px,94vw);padding:26px}
+ #learnStage>p{font-size:16px;color:#e8e0ff;line-height:1.75}
+ .lesson-note{padding:14px 16px;margin:18px 0;background:#a78bfa16;border:1px solid #c5a8ff40;border-radius:12px}
+ .lesson-note b{color:#ffe2b8}.lesson-note p{margin:5px 0 0;color:#ddd4f5}
+ .challenge-intro{color:#c9c0e4}
+ button.primary{background:linear-gradient(100deg,#d6a75c,#a96acb);color:#20152e;border:0;font-weight:700}
+ button.quiet{background:transparent;color:#bfb5d8;border-color:#ffffff20;font-size:13px;padding:7px 12px}
+ #msg{color:#ffe0a8;min-height:24px}
+ #lesson,#msg{white-space:pre-line} pre{background:#070517;border-left:3px solid #ffb38a;padding:12px 14px;border-radius:8px;overflow:auto;color:#c9f2ff}
+ input{width:100%;padding:11px;background:#070517;color:#fff;border:1px solid #ffffff33;border-radius:10px;font:inherit}
+ button,a.btn{display:inline-block;margin:10px 8px 0 0;padding:10px 18px;background:#ffffff1c;color:#fff;border:1px solid #ffffff30;border-radius:10px;cursor:pointer;text-decoration:none;font:inherit}
+ button:hover,a.btn:hover{background:#ffffff33}
+ #guest,#check,#again{background:linear-gradient(90deg,#ff8f6b,#c85cf0);border:0;font-weight:600}
+ small{color:#bdb3e0}
+ 
+/* Immersive learning studio */
+#learningStudio{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(ellipse at 12% 10%,#234c4a 0,transparent 35%),radial-gradient(ellipse at 90% 0%,#554079 0,transparent 38%),linear-gradient(135deg,#090f20,#11172d 55%,#17112b);padding:28px clamp(14px,4vw,56px);color:#f7f2ff}
+#learningStudio[hidden]{display:none!important}
+.ls-shell{max-width:1320px;margin:auto}.ls-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.ls-brand{display:flex;align-items:center;gap:13px}.ls-gem{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#b8f0c9,#d6b6ff);display:grid;place-items:center;color:#17243a;font-size:25px;box-shadow:0 0 35px #a7e8ce55}
+.ls-eyebrow{font-size:11px;letter-spacing:.22em;color:#a9d9c4;font-weight:800}.ls-top h2{font:700 22px/1.2 Georgia;margin:4px 0;color:#fff;text-shadow:none}
+.ls-exit{background:#ffffff12;border:1px solid #ffffff25;border-radius:30px;padding:10px 18px}
+.ls-hero{margin:34px 0 24px;display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:stretch}
+.ls-hero-copy{padding:clamp(22px,4vw,42px);border:1px solid #ffffff1d;border-radius:28px;background:linear-gradient(130deg,#ffffff12,#ffffff04);backdrop-filter:blur(15px)}
+.ls-hero h1{font:700 clamp(32px,5vw,58px)/1.02 Georgia;margin:12px 0;background:linear-gradient(90deg,#fff2c8,#c8f5db,#d9c5ff);color:transparent;background-clip:text}
+.ls-hero p{color:#c9cce0;max-width:650px;font-size:16px;line-height:1.7}
+.ls-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.ls-stat{padding:12px 16px;border:1px solid #ffffff1b;border-radius:14px;background:#ffffff0b;min-width:105px}.ls-stat b{display:block;font:700 22px Georgia;color:#fff}.ls-stat span{font-size:11px;color:#aeb6cc;letter-spacing:.1em}
+.ls-art{min-height:250px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(150deg,#254d47,#28325b 55%,#5c426f);border:1px solid #ffffff22;display:grid;place-items:center}
+.ls-art:before,.ls-art:after{content:"";position:absolute;border-radius:50%;filter:blur(2px)}.ls-art:before{width:220px;height:220px;background:#9df1c444;top:-65px;right:-35px}.ls-art:after{width:160px;height:160px;background:#d9b6ff44;bottom:-55px;left:-35px}
+.ls-orbit{width:180px;height:180px;border:1px solid #e6e7ff66;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 60px #9de6d544;animation:lsFloat 7s ease-in-out infinite;position:relative}
+.ls-orbit:before,.ls-orbit:after{content:"";position:absolute;border:1px solid #ffffff35;border-radius:50%;inset:18px;transform:rotateX(65deg) rotate(35deg)}.ls-orbit:after{inset:-15px;transform:rotateX(70deg) rotate(-30deg)}
+.ls-orbit span{font-size:76px;filter:drop-shadow(0 10px 25px #0008)}
+@keyframes lsFloat{50%{transform:translateY(-10px) rotate(5deg)}}
+.ls-main{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.ls-side,.ls-content{border:1px solid #ffffff1d;border-radius:24px;background:#ffffff09;backdrop-filter:blur(12px)}
+.ls-side{padding:18px;position:sticky;top:15px}.ls-side h3{font:600 17px Georgia;color:#f6e6bc;margin:4px 0 14px}
+.ls-unit{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:7px 0;padding:12px;border-radius:14px;background:#ffffff07;border:1px solid transparent;color:#e8e7f4}
+.ls-unit.active{background:linear-gradient(100deg,#83cfa522,#bfa2ff20);border-color:#b7e6d466}.ls-unit .num{width:30px;height:30px;border-radius:10px;background:#ffffff12;display:grid;place-items:center;color:#c7e9d6;font-weight:800}
+.ls-unit small{display:block;color:#a8aec3;font-size:11px}.ls-content{padding:clamp(18px,3vw,34px);min-height:540px}
+.ls-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ffffff1b;padding-bottom:15px;margin-bottom:24px}
+.ls-tab{margin:0!important;border-radius:30px!important;padding:9px 18px!important;background:#ffffff08!important;border:1px solid #ffffff20!important;color:#d6d5e5!important}
+.ls-tab.active{background:linear-gradient(100deg,#a4e7c1,#c9b3f4)!important;color:#172136!important;border:0!important;font-weight:800}
+.ls-label{font-size:11px;letter-spacing:.17em;color:#a9d9c4;font-weight:800}.ls-content h2{font:700 clamp(25px,3vw,36px) Georgia;color:#fff;text-shadow:none;margin:8px 0 14px}
+.ls-desc{color:#c8cadd;line-height:1.8;font-size:16px;max-width:850px}
+.ls-example{margin:22px 0;padding:20px;border-radius:18px;background:linear-gradient(120deg,#070d1b,#111a2b);border:1px solid #a8d9c433;position:relative;overflow:hidden}
+.ls-example:before{content:"CODE LAB";position:absolute;right:17px;top:13px;font-size:10px;letter-spacing:.2em;color:#657e8d}
+.ls-example pre{margin:12px 0 0;background:transparent;border:0;padding:0;color:#d8f4df;font:14px/1.8 ui-monospace,monospace}
+.ls-callout{padding:16px 18px;border-radius:16px;background:#d8c18b12;border:1px solid #e8d59c35;color:#e8dfc8;line-height:1.7}
+.ls-action{background:linear-gradient(100deg,#a9e7c2,#d1baff)!important;color:#182337!important;border:0!important;font-weight:800!important;border-radius:30px!important;padding:12px 22px!important}
+.ls-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}.ls-quiz-options button{margin:0;text-align:left;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff25;padding:15px}
+.ls-quiz-options button.correct{border-color:#83e5b2;background:#5bcf8b22}.ls-quiz-options button.wrong{border-color:#ff9c9c;background:#ff797922}
+.ls-feedback{min-height:48px;color:#f4dfa7;line-height:1.6}.ls-progress{height:8px;border-radius:20px;background:#ffffff18;overflow:hidden;margin:12px 0 20px}.ls-progress i{display:block;height:100%;background:linear-gradient(90deg,#8ee5b8,#c6a6ff);width:0;transition:width .4s}
+.ls-bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:26px}
+@media(max-width:850px){.ls-hero{grid-template-columns:1fr}.ls-art{min-height:170px}.ls-main{grid-template-columns:1fr}.ls-side{position:static}.ls-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ls-unit{margin:0}}
+@media(max-width:520px){#learningStudio{padding:15px}.ls-quiz-options{grid-template-columns:1fr}.ls-content{min-height:0}.ls-stats{gap:7px}.ls-stat{flex:1;min-width:80px}}
+
+#learningStudio{position:fixed;inset:0;z-index:40;overflow:auto;background:#111a19;color:#f7f0e3}
+.ls-shell{max-width:1200px;margin:auto;padding:22px}.ls-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.ls-top h2{font-size:18px;letter-spacing:.15em}.ls-eyebrow{font-size:10px;letter-spacing:.2em;color:#e0c486;font-weight:800}
+.ls-exit,.ls-back{background:#ffffff12;border:1px solid #ffffff38;color:#fff1d8;border-radius:12px;padding:11px 16px;cursor:pointer}
+.ls-map-hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:28px 0 18px}.ls-map-hero h1{font-size:clamp(30px,5vw,52px);margin:8px 0;color:#fff4e1}.ls-map-hero p{max-width:610px;color:#d1cabb;line-height:1.65}
+.ls-map-stats{display:flex;gap:9px}.ls-map-stat{padding:10px 14px;background:#ffffff0d;border:1px solid #ffffff20;border-radius:12px}.ls-map-stat b{display:block;font-size:22px;color:#f3d394}.ls-map-stat span{font-size:9px;letter-spacing:.12em;color:#c8c0b3}
+.ls-world-map{height:620px;position:relative;overflow:hidden;border-radius:25px;border:1px solid #ffffff30;background:radial-gradient(ellipse at 16% 22%,#78976b99,transparent 27%),radial-gradient(ellipse at 82% 70%,#d5b76b55,transparent 27%),linear-gradient(145deg,#203d34,#25382f 50%,#464533)}
+.ls-world-map.go{background:radial-gradient(ellipse at 18% 20%,#a58b6877,transparent 28%),radial-gradient(ellipse at 80% 74%,#d9b36a66,transparent 27%),linear-gradient(145deg,#51483a,#3b4038 50%,#292e2c)}
+.ls-world-map:before{content:"";position:absolute;inset:0;opacity:.3;background-image:radial-gradient(#e8d6a5 1px,transparent 1px);background-size:40px 40px}
+.ls-map-water{position:absolute;inset:0;opacity:.23;background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 55px,#9ab5a04d 56px 58px,transparent 59px 105px)}
+.ls-map-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ls-map-path path{fill:none;stroke:#ead4a1;stroke-width:1.1;stroke-dasharray:2.5 1.7;opacity:.8}
+.ls-map-title{position:absolute;top:18px;left:22px;font-size:11px;letter-spacing:.2em;color:#f3e5c7}.ls-map-subtitle{position:absolute;top:40px;left:22px;font-size:12px;color:#d5c9b0}
+.ls-location{position:absolute;transform:translate(-50%,-50%);width:125px;border:0;background:none;color:#fff;text-align:center;cursor:pointer;z-index:2}.ls-location:disabled{opacity:.48;filter:grayscale(1);cursor:not-allowed}
+.ls-landmark{display:grid;place-items:center;width:75px;height:67px;margin:auto auto 6px;filter:drop-shadow(0 8px 6px #0008);transition:.25s}.ls-location:not(:disabled):hover .ls-landmark{transform:translateY(-7px) scale(1.1)}.ls-landmark span{font-size:42px}
+.ls-location-label{display:block;font-size:11px;font-weight:800;text-shadow:0 2px 5px #000;white-space:nowrap}.ls-location-state{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:20px;background:#101b;color:#f2dba8;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+.ls-location.current .ls-landmark{filter:drop-shadow(0 0 13px #ffdc8c)}.ls-location.current .ls-landmark:after{content:"";position:absolute;width:70px;height:70px;border:1px solid #ffe2a0;border-radius:50%;animation:mapPulse 1.7s infinite}
+@keyframes mapPulse{to{transform:scale(1.5);opacity:0}}
+.ls-map-legend{display:flex;gap:18px;flex-wrap:wrap;padding:14px 4px;color:#ccc3b4;font-size:11px}.ls-map-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e6c47e;margin-right:7px}
+.ls-lesson-screen{position:fixed;inset:0;z-index:5;background:#101719f5;backdrop-filter:blur(13px);overflow:auto;padding:24px}
+.ls-lesson-card{max-width:900px;margin:20px auto;background:linear-gradient(145deg,#2d3a32,#1b2425);border:1px solid #d5bd8b66;border-radius:23px;overflow:hidden;box-shadow:0 25px 90px #000b}
+.ls-lesson-head{padding:24px 30px;background:linear-gradient(110deg,#536849,#705a3d);display:flex;justify-content:space-between;align-items:center}.ls-lesson-head h2{margin:7px 0;color:#fff4df;font-size:clamp(25px,4vw,38px)}
+.ls-lesson-body{padding:26px 30px}.ls-lesson-desc{color:#e4ddce;line-height:1.75;font-size:15px}
+.ls-codebox{margin:18px 0;background:#101719;border:1px solid #ffffff25;border-radius:14px;overflow:hidden}.ls-codebox label{display:block;padding:10px 15px;color:#d8bd83;font-size:10px;letter-spacing:.16em;border-bottom:1px solid #ffffff20}.ls-codebox pre{margin:0;padding:18px;color:#bde4c1;white-space:pre-wrap;line-height:1.65;font:14px/1.65 ui-monospace,monospace}
+.ls-tip{padding:15px 18px;border-left:3px solid #d8b56e;background:#ffffff0b;color:#eee3d0;line-height:1.65;border-radius:0 12px 12px 0}
+.ls-challenge{margin-top:22px;padding:21px;border:1px solid #d4b87966;background:#d6b56a0c;border-radius:17px}.ls-challenge h3{margin:7px 0 10px;color:#f8e6c2;font-size:21px}.ls-challenge p{color:#ded5c5;line-height:1.6}
+.ls-answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0}.ls-answer{background:#ffffff0b;border:1px solid #ffffff2b;border-radius:11px;padding:13px;color:#f7f1e6;text-align:left;cursor:pointer}.ls-answer:hover{border-color:#e3c47d;background:#d9b86c20}.ls-answer.correct{border-color:#7ec58c;background:#285b3b88}.ls-answer.wrong{border-color:#d98a80;background:#67342e88}
+.ls-feedback{min-height:26px;color:#e9ce91;font-size:13px}.ls-reward{padding:20px;text-align:center;background:#c4a35a16;border:1px solid #c9ab6c77;border-radius:16px;color:#f6e7c7;margin-top:12px}.ls-reward strong{display:block;font-size:24px;margin:8px}
+.ls-lesson-actions{display:flex;justify-content:space-between;gap:12px;margin-top:20px}.ls-primary{border:0;border-radius:12px;padding:13px 19px;background:linear-gradient(110deg,#d5b16a,#f0d9a3);color:#29251e;font-weight:800;cursor:pointer}.ls-primary:disabled{opacity:.4;cursor:not-allowed}.ls-secondary{border:1px solid #ffffff35;border-radius:12px;padding:12px 17px;background:#ffffff0b;color:#eee5d4;cursor:pointer}
+@media(max-width:700px){.ls-shell{padding:14px}.ls-map-hero{display:block}.ls-map-stats{margin:12px 0}.ls-world-map{height:720px}.ls-location{width:94px}.ls-landmark{width:60px}.ls-landmark span{font-size:32px}.ls-location-label{font-size:9px}.ls-lesson-screen{padding:10px}.ls-lesson-head,.ls-lesson-body{padding:19px}.ls-answer-grid{grid-template-columns:1fr}}
+
+/* Touch controls appear only on touch-first devices while the adventure is active. */
+.touch-controls{position:fixed;left:14px;right:14px;bottom:16px;z-index:24;display:none;align-items:flex-end;justify-content:space-between;pointer-events:none;user-select:none}
+.touch-pad{display:grid;gap:5px;justify-items:center}.touch-pad>div{display:flex;gap:5px}
+.touch-controls button{width:49px;height:49px;border:1px solid #f1d49a88;border-radius:15px;background:linear-gradient(145deg,#2a2348e8,#0e0b26e8);color:#fff0cb;font-size:19px;font-weight:800;box-shadow:0 5px 18px #0008;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.touch-controls .touch-run{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#a66b36,#5a2d38);font-size:13px;letter-spacing:.08em}
+.touch-controls button:active{transform:scale(.94);background:#8b5b48}
+@media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
+@media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
+</style>
+</head>
+<body>
+<canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
+<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
+<div id="banner"></div>
+
+<div id="tip" aria-live="polite"></div>
+<div id="touchControls" class="touch-controls" hidden aria-label="Touch movement controls">
+ <div class="touch-pad"><button type="button" data-key="KeyW" aria-label="Move forward">▲</button><div><button type="button" data-key="KeyA" aria-label="Move left">◀</button><button type="button" data-key="KeyS" aria-label="Move backward">▼</button><button type="button" data-key="KeyD" aria-label="Move right">▶</button></div></div>
+ <button type="button" class="touch-run" data-key="ShiftLeft" aria-label="Run">RUN</button>
+</div>
+
+
+<div id="start" class="panel">
+ <div class="start-mark" aria-hidden="true"><span class="crest"></span></div><h2>The World Beyond</h2>
+ <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
+ <p id="loading">Building the world...</p>
+ <div class="start-choices">
+  <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, flower gardens and fountains. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  
+ </div>
+ <p><small>Choose a language, then enter its Learning Path or Challenge Path.</small></p>
+ <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
+ <p><small>W A S D / arrows to move · Drag to look · Shift to run · H for a clue · Esc to go back.</small></p>
+</div>
+
+<section id="learningStudio" hidden>
+ <div class="ls-shell">
+  <header class="ls-top"><div class="ls-brand"><div class="ls-gem">✦</div><div><div class="ls-eyebrow">THE WORLD BEYOND · ACADEMY</div><h2 id="lsLanguageName">PYTHON LEARNING ATELIER</h2></div></div><button class="ls-exit" id="lsExit">← Back to worlds</button></header>
+  <section class="ls-hero"><div class="ls-hero-copy"><div class="ls-eyebrow">YOUR NEXT LEVEL STARTS HERE</div><h1>Learn it.<br>Build it. Master it.</h1><p id="lsHeroText">A beautifully guided coding journey. Explore bite-sized lessons, experiment with code, test your thinking and watch your skills grow.</p><div class="ls-stats"><div class="ls-stat"><b id="lsDone">0/8</b><span>LESSONS DONE</span></div><div class="ls-stat"><b id="lsXp">0</b><span>XP EARNED</span></div><div class="ls-stat"><b id="lsStreak">0</b><span>QUIZ STARS</span></div></div></div><div class="ls-art"><div class="ls-orbit"><span id="lsEmblem">🐍</span></div></div></section>
+  <div class="ls-main"><aside class="ls-side"><div class="ls-eyebrow">YOUR CURRICULUM</div><h3>Choose a chapter</h3><div class="ls-progress"><i id="lsProgress"></i></div><div id="lsUnits" class="ls-units"></div></aside>
+   <main class="ls-content"><div class="ls-tabs"><button class="ls-tab active" data-tab="learn">✧ Learn</button><button class="ls-tab" data-tab="practice">⌘ Practice</button><button class="ls-tab" data-tab="quiz">✦ Quick quiz</button></div><div id="lsLessonView"></div><div class="ls-bottom"><button id="lsPrev">← Previous</button><button id="lsNext" class="ls-action">Continue →</button></div></main>
+  </div>
+ </div>
+</section>
+<div id="difficulty" class="panel" role="dialog" aria-modal="true" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
+
+<div id="win" class="panel" role="dialog" aria-modal="true" hidden>
+ <div class="treasure-art" aria-hidden="true">✧ 💎 ✧</div>
+ <h2>The World Beyond is yours</h2>
+ <p><b>THE TREASURE HAS BEEN FOUND</b></p>
+ <p>You crossed all eight realms, solved every seal and reached the royal treasure garden.</p>
+ <p id="winGoldLine">Gold collected: <b id="score"></b></p>
+ <p><small>You explored the realms, solved their trials and reached the final treasure.</small></p>
+ <div class="win-actions"><button id="skyJourney" class="primary">✦ Ascend to the Sky Citadel</button><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
+</div>
+
+<div id="relicRiddle" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
+<div id="gatePanel" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SEAL · TWO GOLDEN KEYS</div><h2>Ancient Gate</h2><p>The first key and the treasure-chest key are ready. Submit both keys to unlock the royal gate.</p><div class="gate-slots"><button id="slotOne" disabled>🔑 First key · Ready</button><button id="slotTwo" disabled>🔑 Chest key · Ready</button></div><p id="gateFeedback" aria-live="polite"></p><button id="gateSubmit" class="primary">Submit keys &amp; open gate</button><button id="gateClose" class="quiet">Not yet</button></div>
+
+<div id="puzzle" class="panel" role="dialog" aria-modal="true" hidden>
+ <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
+ <h2 id="title"></h2>
+ <section id="learnStage">
+  <p id="lesson"></p>
+  <div class="lesson-note"><b>Remember</b><p id="lessonTakeaway"></p></div>
+  <button id="toChallenge" class="primary">I understand · Start challenge</button>
+ </section>
+ <section id="learningQuizStage" hidden><p id="learningQuizQuestion"></p><div id="learningQuizAnswers" class="academy-grid"></div><p id="learningQuizFeedback"></p><button id="learningQuizContinue" class="primary" hidden>Continue to next island</button></section>
+ <section id="challengeStage" hidden>
+  <p class="challenge-intro">Apply what you just learned. Read the code carefully and predict its output.</p>
+  <pre id="code"></pre>
+  <input id="answer" placeholder="Enter the output number" inputmode="numeric" autocomplete="off">
+  <p id="msg"></p>
+  <button id="check" class="primary">Check answer</button><button id="hintBtn">Show hint</button>
+  <p id="chain"></p>
+ </section>
+ <button id="close" class="quiet">Back to world</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+
+<script src="chambers.js"></script>
+<script type="module" src="game.js?v=20261216-full-two-key-restored"></script>
+<script>
+
+(()=>{
+const base={
+python:[
+["Whispering Village","Getting started","Python runs instructions in order. Learn the first print statement, comments, syntax and how to run a simple program.","print(\"Hello, world!\")\n# This is a comment","print() displays information. A comment beginning with # is ignored when code runs.","What does this code display?",["Hello, world!","print","Nothing","A comment"],0,"print() sends the text inside its brackets to output."],
+["Crystal River","Variables and types","Store information in named variables. Explore assignment, numbers, strings, booleans, casting and operators.","name = \"Mira\"\nage = 21\nprice = 4.5\nactive = True\nprint(name)","Python uses = for assignment. Common types include int, float, str and bool.","Which value is a string?",["21","4.5","True","\"Mira\""],3,"Text inside quotes is a string."],
+["Market of Many Things","Collections","Organize information with lists, tuples, sets and dictionaries. Learn indexes, keys and how collections differ.","items = [\"map\", \"key\"]\nprices = (4, 7)\nunique = {2, 2, 3}\nplayer = {\"name\": \"Mira\"}\nprint(items[0])","Lists are ordered and changeable; tuples are fixed; sets keep unique items; dictionaries store key-value pairs.","What is items[0]?",["key","map","0","player"],1,"Sequence indexes start at zero, so index 0 is the first item."],
+["Lantern Forest","Conditions","Let a program choose a path with if, elif and else. Use comparison and logical operators to make decisions.","coins = 12\nif coins >= 10:\n    print(\"Open gate\")\nelse:\n    print(\"Find more coins\")","Indentation defines Python blocks. if tests a condition, elif tests another, and else handles the remaining case.","What will this program print?",["Find more coins","12","Open gate","Error"],2,"12 is at least 10, so the if block runs."],
+["Waterfall Steps","Loops","Repeat actions with for and while. Explore range(), break and continue, and understand how iteration moves through values.","for step in range(3):\n    print(step)","range(3) produces 0, 1 and 2. The stop value is not included.","How many times does this loop run?",["2","3","4","1"],1,"There are three values: 0, 1 and 2."],
+["Inventor's Workshop","Functions","Create reusable code with def. Learn parameters, arguments, return values and lambda expressions.","def double(number):\n    return number * 2\n\nresult = double(6)\nprint(result)","Parameters receive information. return sends a result back to the caller.","What is the value of result?",["6","8","12","Double"],2,"The function multiplies 6 by 2 and returns 12."],
+["Ancient Library","Modules and OOP","Organize larger programs with modules and imports. Learn scope, classes, objects, attributes, methods and inheritance.","class Lantern:\n    def __init__(self, color):\n        self.color = color\n\nlight = Lantern(\"gold\")\nprint(light.color)","A class describes objects. __init__ initializes an instance and self refers to that instance.","What does light.color contain?",["Lantern","self","gold","color"],2,"The object was created with gold, stored in its color attribute."],
+["Royal Observatory","Errors, files and tools","Handle exceptions, accept user input and work with files. Explore JSON, dates, regular expressions and common Python libraries.","try:\n    number = int(input(\"Age: \"))\n    print(number)\nexcept ValueError:\n    print(\"Enter a whole number\")","try contains code that may fail. except handles a matching error so the program can respond safely.","Which block handles invalid integer conversion?",["try","except ValueError","input","print"],1,"int() raises ValueError when text cannot be converted to an integer."]
+],
+go:[
+["Founder's Courtyard","Getting started and syntax","Learn how Go programs are organized: package main, imports, func main, statements and comments.","package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"Hello, Go!\")\n}","A runnable Go command program commonly uses package main and starts in func main(). fmt.Println prints a line.","Which function is the program entry point?",["func start()","func main()","package main()","fmt.Println()"],1,"Execution begins in func main() inside package main."],
+["Marble Exchange","Variables, constants and types","Explore var, :=, const, naming rules and types such as bool, int, float64 and string.","package main\n\nfunc main() {\n    name := \"Mira\"\n    age := 21\n    const city = \"Karachi\"\n    _, _ = name, age\n}","Inside a function, := declares and initializes a variable with an inferred type. const declares a value that cannot be reassigned.","Which operator declares a local variable with inferred type?",["=","==",":=","->"],2,":= declares a new local variable and infers its type."],
+["Royal Treasury","Numbers, strings and operators","Calculate and compare values. Learn arithmetic, assignment, comparison, logical and bitwise operators and formatted output.","package main\n\nimport \"fmt\"\n\nfunc main() {\n    coins := 17\n    fmt.Println(coins % 5)\n}","% returns the remainder for integer division. Comparisons such as ==, != and >= produce booleans.","What does 17 % 5 print?",["2","3","5","12"],0,"17 divided by 5 leaves a remainder of 2."],
+["Council Chamber","Conditions and switch","Make decisions using if, else if, else and switch. Conditions choose which block should run.","score := 78\nif score >= 80 {\n    fmt.Println(\"Gold\")\n} else if score >= 50 {\n    fmt.Println(\"Silver\")\n} else {\n    fmt.Println(\"Retry\")\n}","Go does not require parentheses around an if condition. Braces are required around the block.","What is printed when score is 78?",["Gold","Silver","Retry","Nothing"],1,"78 is below 80 but at least 50, so the else if block runs."],
+["Mountain Pass","Loops and control flow","Go uses for for repetition. Learn counted loops, condition-only loops, range, break and continue.","for i := 0; i < 3; i++ {\n    fmt.Println(i)\n}","The loop starts at zero, checks i < 3, and increments i after each round.","Which sequence is printed?",["1 2 3","0 1 2","0 1 2 3","3"],1,"The loop runs for i values 0, 1 and 2."],
+["Scribe's Hall","Functions and returns","Build reusable services with functions. Learn parameters, return types, multiple return values and recursion.","func add(a int, b int) int {\n    return a + b\n}\n\nresult := add(4, 6)","The int after the parameter list declares the return type. Go functions can return multiple values.","What does add(4, 6) return?",["46","10","4","6"],1,"The function adds its two integer arguments and returns 10."],
+["Archive of Maps","Arrays, slices, maps and structs","Store and model information with fixed arrays, flexible slices, key-value maps, structs and methods.","scores := []int{8, 9, 10}\npeople := map[string]int{\n    \"Mira\": 21,\n}\nfmt.Println(len(scores), people[\"Mira\"])","A slice is a flexible sequence. A map associates keys with values. A struct groups fields into a custom type.","Which Go structure stores key-value pairs?",["Array","Slice","Map","Loop"],2,"A map stores values that are looked up using keys."],
+["Grand Citadel","Pointers, interfaces and errors","Explore pointers, methods, interfaces, packages and Go's explicit error-handling pattern.","value, err := doWork()\nif err != nil {\n    fmt.Println(err)\n    return\n}\nfmt.Println(value)","Go functions often return a result and an error. Check err before using the result.","What does err != nil mean?",["No error exists","An error value is present","The function is finished","value is zero"],1,"nil means no error; err != nil checks whether an error was returned."]
+]};
+const icons={python:["🏡","💎","🏘️","🏮","🌊","⚙️","📚","🔭"],go:["🏰","🏛️","🪙","⚖️","⛰️","📜","🗺️","🗝️"]};
+const points=[[11,28],[27,52],[43,29],[59,57],[74,34],[88,62],[70,82],[37,82]];
+let lang="python",chapter=0,done={python:[],go:[]},xp={python:0,go:0},coins={python:0,go:0};
+try{const s=JSON.parse(localStorage.getItem("worldBeyondLearningV3")||"null");if(s){done=s.done||done;xp=s.xp||xp;coins=s.coins||coins;}}catch(e){}
+const root=document.getElementById("learningStudio");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function persist(){try{localStorage.setItem("worldBeyondLearningV3",JSON.stringify({done,xp,coins}));}catch(e){}}
+function open(language){lang=language;document.getElementById("start").hidden=true;root.hidden=false;map();}
+function map(){
+ const c=base[lang],d=done[lang];
+ root.innerHTML='<div class="ls-shell"><header class="ls-top"><div><div class="ls-eyebrow">THE WORLD BEYOND · ADVENTURE ACADEMY</div><h2>'+(lang==="python"?"THE EMERALD ROUTE":"THE ROYAL KINGDOM")+'</h2></div><button class="ls-exit" id="lsExit">← Back to worlds</button></header><div class="ls-map-hero"><div><div class="ls-eyebrow">YOUR STORY · '+lang.toUpperCase()+'</div><h1>'+(lang==="python"?"A journey through the Emerald Grove":"A voyage through the Go Kingdom")+'</h1><p>'+(lang==="python"?"Follow winding forest trails, cross ancient gardens and unlock one new region at a time.":"Travel a winding royal road through stone cities, mountain passes, libraries and ancient halls.")+' Learn a skill, clear its challenge, and reveal the next destination.</p></div><div class="ls-map-stats"><div class="ls-map-stat"><b>'+d.length+'/8</b><span>REGIONS</span></div><div class="ls-map-stat"><b>'+xp[lang]+'</b><span>XP</span></div><div class="ls-map-stat"><b>'+coins[lang]+'</b><span>COINS</span></div></div></div><div class="ls-world-map '+lang+'"><div class="ls-map-water"></div><div class="ls-map-title">'+(lang==="python"?"THE EMERALD CONTINENT":"THE CROWN LANDS")+'</div><div class="ls-map-subtitle">Follow the curved trail · Lesson + challenge unlock each region</div><svg class="ls-map-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M11 28 C16 16 19 61 27 52 S36 17 43 29 S53 75 59 57 S67 18 74 34 S84 78 88 62 S80 83 70 82 S48 68 37 82"/></svg>'+c.map((p,i)=>{const [x,y]=points[i],unlocked=i===0||d.includes(i-1);return '<button class="ls-location '+(i===d.length?'current':'')+'" style="left:'+x+'%;top:'+y+'%" data-place="'+i+'" '+(!unlocked?"disabled":"")+'><span class="ls-landmark"><span>'+icons[lang][i]+'</span></span><span class="ls-location-label">'+esc(p[0])+'</span><span class="ls-location-state">'+(d.includes(i)?"Completed":unlocked?"Enter region":"Locked")+'</span></button>';}).join("")+'</div><div class="ls-map-legend"><span>Unlocked</span><span>Completed</span><span>Locked</span></div></div>';
+ document.getElementById("lsExit").onclick=()=>{root.hidden=true;document.getElementById("start").hidden=false;};
+ root.querySelectorAll("[data-place]").forEach(b=>b.onclick=()=>{chapter=+b.dataset.place;lesson();});
+}
+function lesson(){
+ const p=base[lang][chapter],already=done[lang].includes(chapter);
+ let passed=already;
+ root.innerHTML='<div class="ls-lesson-screen"><button class="ls-back" id="backMap">← Back to map</button><article class="ls-lesson-card"><header class="ls-lesson-head"><div><div class="ls-eyebrow">REGION '+String(chapter+1).padStart(2,"0")+' · '+esc(p[1])+'</div><h2>'+esc(p[0])+'</h2></div><div style="font-size:48px">'+(lang==="python"?"🌿":"♛")+'</div></header><div class="ls-lesson-body"><div class="ls-eyebrow">PART 1 · LEARN THE SKILL</div><p class="ls-lesson-desc">'+esc(p[2])+'</p><div class="ls-codebox"><label>CODE EXAMPLE · READ AND TRACE</label><pre>'+esc(p[3])+'</pre></div><div class="ls-tip"><b>Remember this</b><br>'+esc(p[4])+'</div><div class="ls-challenge"><div class="ls-eyebrow">PART 2 · REGION CHALLENGE</div><h3>'+esc(p[5])+'</h3><p>Use what you just learned. Choose the correct answer to clear this region.</p><div class="ls-answer-grid">'+p[6].map((v,i)=>'<button class="ls-answer" data-answer="'+i+'">'+String.fromCharCode(65+i)+'. '+esc(v)+'</button>').join("")+'</div><div class="ls-feedback" id="feedback" aria-live="polite">'+(already?"You have already cleared this region.":"Correct answer earns 100 XP and 25 coins.")+'</div><div class="ls-reward" id="reward" '+(already?"":"hidden")+'><strong>REGION CLEARED</strong>+100 XP · +25 coins<br>The next destination is unlocked.</div></div><div class="ls-lesson-actions"><button class="ls-secondary" id="mapAgain">Map</button><button class="ls-primary" id="nextRegion" '+(passed?"":"disabled")+'>'+(chapter===7?"Finish journey →":"Travel to next region →")+'</button></div></div></article></div>';
+ document.getElementById("backMap").onclick=map;document.getElementById("mapAgain").onclick=map;
+ if(already)root.querySelectorAll("[data-answer]").forEach(b=>{b.disabled=true;if(+b.dataset.answer===p[7])b.classList.add("correct");});
+ root.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{if(passed)return;const ok=+b.dataset.answer===p[7];if(ok){passed=true;b.classList.add("correct");root.querySelectorAll("[data-answer]").forEach(x=>x.disabled=true);document.getElementById("feedback").textContent="Correct! "+p[8];done[lang]=Array.from(new Set([...done[lang],chapter])).sort((a,b)=>a-b);xp[lang]+=100;coins[lang]+=25;persist();document.getElementById("reward").hidden=false;document.getElementById("nextRegion").disabled=false;}else{b.classList.add("wrong");document.getElementById("feedback").textContent="Not quite. Re-read the lesson and trace the example again.";}});
+ document.getElementById("nextRegion").onclick=()=>{if(!passed)return;if(chapter<7){chapter++;map();}else{root.innerHTML='<div class="ls-lesson-screen"><article class="ls-lesson-card"><header class="ls-lesson-head"><div><div class="ls-eyebrow">JOURNEY COMPLETE</div><h2>You mastered the '+lang.toUpperCase()+' route!</h2></div><div style="font-size:50px">✦</div></header><div class="ls-lesson-body"><div class="ls-reward"><strong>'+xp[lang]+' XP · '+coins[lang]+' coins</strong>Every region cleared. Your learning journey is complete.</div><p class="ls-lesson-desc">Return to the worlds and explore the separate 3D Challenge Path.</p><button class="ls-primary" id="endMap">View completed map</button><button class="ls-secondary" id="endExit">Back to worlds</button></div></article></div>';document.getElementById("endMap").onclick=map;document.getElementById("endExit").onclick=()=>{root.hidden=true;document.getElementById("start").hidden=false;};}};
+}
+document.getElementById("pythonStart").onclick=()=>open("python");document.getElementById("goStart").onclick=()=>open("go");
+})();
+
+</script>
+</body>
+</html>
