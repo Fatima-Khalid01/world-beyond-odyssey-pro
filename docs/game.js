@@ -113,6 +113,7 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
+const treasureChests = [], treasureChestCoins = [];
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
@@ -224,6 +225,22 @@ function buildIsland(i) {
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
+  // Python-only treasure chest, reusing the final hall gold chest model.
+  const chestX=-side*6.4, chestZ=z+13;
+  const chestGroup=new THREE.Group();chestGroup.visible=false;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
+  add(new THREE.CylinderGeometry(1.48,1.62,.28,18),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.14,chestZ,chestGroup);
+  place("chest_gold",chestX,.28,chestZ,2.7,0,chestGroup);
+  const chestHalo=add(new THREE.TorusGeometry(1.72,.055,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.65}),chestX,.08,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
+  const chestLight=new THREE.PointLight(0xffc84c,1.7,9);chestLight.position.set(chestX,2.5,chestZ);chestGroup.add(chestLight);
+  const rewardCoins=[];
+  for(let rewardIndex=0;rewardIndex<5;rewardIndex++){
+    const offset=(rewardIndex-2)*.62,coinX=chestX+offset,coinZ=chestZ+1.8+(rewardIndex%2)*.28;
+    const coinGroup=new THREE.Group();coinGroup.visible=false;coinGroup.position.set(coinX,1.05,coinZ);chestGroup.add(coinGroup);
+    const coinModel=place("coin",0,0,0,.46,0,coinGroup);coinModel.rotation.x=Math.PI/2;
+    const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.05,phase:rewardIndex+i*.7,popStarted:0,popStartY:2.5};
+    rewardCoins.push(reward);treasureChestCoins.push(reward);
+  }
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -539,7 +556,7 @@ go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5
 function showTrial(stage,index,batRef=null){
   const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
-  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"The treasure guardian's lock":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
+  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"Golden Treasure Chest":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
@@ -551,6 +568,16 @@ function answerTrial(choice){
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
   if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("Golden key collected!","The key is yours. Return to the ancient gate to unlock it.");beep([659,784,988,1318,1568]);}
+  else if(stage==="box"){
+    const chest=treasureChests[index];
+    if(chest&&!chest.opened){
+      chest.opened=true;chest.light.intensity=4.8;chest.halo.material.opacity=1;
+      const openedAt=performance.now();
+      chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.08;coin.popStarted=openedAt;});
+      banner("Treasure chest opened!","Five golden coins burst out. Walk through them to collect your reward.");
+      beep([659,784,988,1318,1568,1760]);
+    }
+  }
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
   else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
@@ -572,6 +599,20 @@ function collect() {
      if(state.keys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
+   // Python chapter treasure chests open only after their coding riddle is solved.
+   if(!state.learning&&state.language==="python"&&!state.open){
+     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&near(item.x,item.z,2.35));
+     if(chest){showRelicRiddle("box",chest.index);return;}
+   }
+   // Five coins from each solved chest can be collected one at a time.
+   if(!state.learning&&state.language==="python"){
+     treasureChestCoins.forEach(coin=>{
+       if(coin.group.visible&&near(coin.x,coin.z,1.75)){
+         coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();beep([988,1318],"triangle");
+         banner("Golden coin collected!","You collected a coin · "+state.coins+" total.");
+       }
+     });
+   }
   if (!state.learning) coins.forEach(c => {
     if (c.m.visible && near(c.x, c.z, 3.6)) { c.m.visible = false; state.coins++; $("coins").textContent=state.coins; beep([988,1318], "triangle"); }
   });
@@ -695,6 +736,7 @@ function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringif
 function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
+  treasureChests.forEach(chest=>{chest.group.visible=state.language==="python"&&!state.learning;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
   setWheelWarning(false);
@@ -847,6 +889,19 @@ function frame(t) {
        k.key.scale.copy(k.baseScale);k.key.position.y=k.baseY+Math.sin(t/360+i)*.28;
        k.halo.rotation.z=t/1500;k.halo.material.opacity=.48+.34*(.5+.5*Math.sin(t/260));
        k.spark.intensity=1.4+1.2*(.5+.5*Math.sin(t/300));
+     }
+   });
+   treasureChests.forEach(chest=>{
+     if(chest.group.visible&&!chest.opened){
+       chest.halo.material.opacity=.48+.24*(.5+.5*Math.sin(t/310+chest.index));
+       chest.light.intensity=1.35+.55*(.5+.5*Math.sin(t/360+chest.index));
+     }
+   });
+   treasureChestCoins.forEach(coin=>{
+     if(coin.group.visible){
+       const rise=Math.min(1,(performance.now()-coin.popStarted)/680);
+       coin.group.position.y=coin.popStartY+(coin.baseY-coin.popStartY)*rise+Math.sin(t/340+coin.phase)*.1;
+       coin.group.rotation.y=t/430+coin.phase;
      }
    });
   spin.forEach(m => m.rotation.y = t/600);
