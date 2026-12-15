@@ -188,7 +188,7 @@ function buildIsland(i) {
   }
   gates.push(barrier);
   // A monumental antique padlock: iron body, raised brass frame, shackle and two deep keyholes.
-  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34);lockPair.scale.setScalar(.68);
+  const lockPair=new THREE.Group();scene.add(lockPair);lockPair.position.set(0,1.75,z+.34);lockPair.scale.setScalar(.42);
   const ironMat=new THREE.MeshStandardMaterial({color:0x252a30,metalness:.9,roughness:.29});
   const edgeMat=new THREE.MeshStandardMaterial({color:0x987044,metalness:.88,roughness:.24,emissive:0x241506});
   const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
@@ -447,8 +447,8 @@ function makeRoyalKey(){
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
-  const start=target.clone().add(new THREE.Vector3(0,1.7,2.6));
-  const mesh=makeRoyalKey();mesh.position.copy(start);scene.add(mesh);keys.push({mesh,start,target,side:0});
+  const start=target.clone().add(new THREE.Vector3(0,1.1,1.8));
+  const mesh=makeRoyalKey();mesh.scale.setScalar(.62);mesh.position.copy(start);scene.add(mesh);keys.push({mesh,start,target,side:0});
   gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1450});
   state.open=true;$("gatePanel").hidden=true;banner('The golden key awakens','Your golden key is drawn towards the ancient lock…');beep([523,659,784,988]);
 }
@@ -472,7 +472,7 @@ function move(dt) {
     const d = Math.hypot(dx, dz);
     if (d < or && d > 0) { x = ox + dx/d*or; z = oz + dz/d*or; }
   }
-  const limit = state.solved < N ? gateZ(state.solved)+1.6 : END-52;
+  const limit = state.solved < N ? gateZ(state.solved)+4.6 : END-52;
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   cam.x = Math.max(-wide, Math.min(wide, x));
   cam.z = Math.max(limit, Math.min(11, z));
@@ -486,7 +486,7 @@ function move(dt) {
 }
 
 const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
-const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 4.2;
+const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 6.5;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
 let pendingTrial=null;
