@@ -36,21 +36,27 @@ const matte = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, f
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 
 // Sky dome that follows the player.
-const sky = add(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
+const sky = add(new THREE.SphereGeometry(205, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
   fragmentShader: `varying vec3 d; void main(){ float h = max(normalize(d).y, 0.0);
-    vec3 c = mix(vec3(0.85,0.56,0.60), vec3(0.45,0.36,0.70), smoothstep(0.0,0.2,h));
-    c = mix(c, vec3(0.08,0.12,0.32), smoothstep(0.15,0.7,h)); gl_FragColor = vec4(c,1.0); }`
+    vec3 c = mix(vec3(0.93,0.48,0.62), vec3(0.38,0.63,0.88), smoothstep(0.0,0.36,h));
+    c = mix(c, vec3(0.25,0.20,0.57), smoothstep(0.34,0.78,h));
+    c = mix(c, vec3(0.035,0.075,0.21), smoothstep(0.78,1.0,h)); gl_FragColor = vec4(c,1.0); }`
 }), 0, 0, 0);
 sky.renderOrder = -1;
-const starPos = [];
-for (let i = 0; i < 700; i++) {
+const starPos = [], starColors = [];
+const starPalette = [0xffffff,0xffdf91,0x8eeeff,0xe6b6ff,0xffa9cc].map(c=>new THREE.Color(c));
+for (let i = 0; i < 900; i++) {
   const a = rnd(i)*Math.PI*2, h = 0.2 + rnd(i+900)*0.8, r = Math.sqrt(1-h*h);
-  starPos.push(Math.cos(a)*r*380, h*380, Math.sin(a)*r*380);
+  starPos.push(Math.cos(a)*r*185, h*185, Math.sin(a)*r*185);
+  const tint=starPalette[Math.floor(rnd(i+1800)*starPalette.length)];
+  starColors.push(tint.r,tint.g,tint.b);
 }
-const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute("position",
-  new THREE.Float32BufferAttribute(starPos, 3)), new THREE.PointsMaterial({ color: 0xffffff, size: 1.4, fog: false, sizeAttenuation: false }));
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+starGeometry.setAttribute("color",new THREE.Float32BufferAttribute(starColors,3));
+const stars = new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xffffff,vertexColors:true,size:2.1,fog:false,sizeAttenuation:false,transparent:true,opacity:.96}));
 scene.add(stars);
 const moon = add(new THREE.SphereGeometry(16, 24, 12), new THREE.MeshBasicMaterial({ color: 0xfff1d8, fog: false }), 0, 0, 0);
 
@@ -64,7 +70,7 @@ const sea=add(seaGeo,seaMaterial,0,-11,0);
 const HEX = ["building_castle_blue","building_castle_red","building_tower_A_blue","building_tower_A_red","building_tower_B_blue",
   "building_windmill_blue","building_well_blue","building_home_A_blue","building_church_blue","tree_single_A","tree_single_B",
   "trees_A_medium","trees_B_small","rock_single_A","rock_single_C","mountain_A_grass_trees","mountain_B_grass_trees","cloud_big"];
-const DUN = ["chest","chest_gold","key","torch_lit","banner_blue","banner_red","pillar_decorated","wall","wall_doorway",
+const DUN = ["chest","chest_gold","key","torch_lit","pillar_decorated","wall","wall_doorway",
   "wall_archedwindow_open","shelf_large","coin","coin_stack_large","barrel_large","crates_stacked","candle_triple","table_long_decorated_A"];
 const models = {}, modelBounds = {};
 async function loadModels() {
@@ -296,7 +302,7 @@ function buildIsland(i) {
   const T = (name, x, dz, h, rot = 0, r = 1) => {solids.push([x,z+dz,r]);return place(name,x,0,z+dz,h,rot,commonDecor);};
   if (i === 0) { T("building_home_A_blue",-9,19,4,0.8,1.8); T("building_well_blue",9,16,2.6,0,1.3); T("building_windmill_blue",9.3,6,6.5,-0.9,1.6); }
   if (i === 1) for (let k = 0; k < 12; k++) T(k%3 ? "tree_single_A" : "tree_single_B", (k%2?1:-1)*(6+rnd(k)*4.4), 3+k*1.8, 3+rnd(k+7)*2, k, 0.6);
-  if (i === 2) for (let k = 0; k < 4; k++) for (const s of [-1,1]) { T("pillar_decorated", s*5.6, 5+k*5, 4.2, 0, 0.9); if (k%2) place("banner_red", s*5.6, 1.6, z+5.9+k*5, 2.2); }
+  if (i === 2) for (let k = 0; k < 4; k++) for (const s of [-1,1]) { T("pillar_decorated", s*5.6, 5+k*5, 4.2, 0, 0.9); if (k%2)  }
   if (i === 3) { for (let k = 0; k < 4; k++) for (const s of [-1,1]) T("wall", s*5.8, 4+k*5.6, 2.2, Math.PI/2*((k%2)?1:0), 1.1);
                  T("rock_single_A",-10,12,2,1,1.2); T("rock_single_C",10,18,2.4,2,1.2); }
   if (i === 4) { T("building_church_blue",-9,14,6,0.9,2); T("building_church_blue",9,8,6,-0.9,2);
@@ -315,7 +321,7 @@ function buildIsland(i) {
     place("building_tower_A_red",side*9.3,0,mid+3.5,6.5,side<0?0:Math.PI,estate);
     place("building_castle_red",side*9.6,0,mid-5.5,6.2,side<0?Math.PI/2:-Math.PI/2,estate);
     place("tree_single_A",side*7.2,0,mid+9,3.8,side*.12,estate);
-    place("banner_red",side*8.5,1.1,mid+1,2.4,side*Math.PI/2,estate);
+    
     place("torch_lit",side*8.2,.2,mid-1,1.35,0,estate);
   }
 }
@@ -340,6 +346,24 @@ function buildHall() {
   const stems=new THREE.InstancedMesh(stemGeo,stemMat,flowers.length);
   flowers.forEach((f,i)=>{dummy.position.set(f.x,.32,f.z);dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();stems.setMatrixAt(i,dummy.matrix);});stems.instanceMatrix.needsUpdate=true;stems.castShadow=false;stems.receiveShadow=false;garden.add(stems);
   flowerMats.forEach((mat,c)=>{const selected=flowers.filter(f=>f.color===c),mesh=new THREE.InstancedMesh(bloomGeo,mat,selected.length);selected.forEach((f,i)=>{dummy.position.set(f.x,f.y,f.z);dummy.rotation.set(.12,(i%7)*.4,.08);dummy.scale.set(.95,f.scale*1.2,.95);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;garden.add(mesh);});
+  // Colorful floating star charms beside the garden walk (one draw call).
+  const starShape=new THREE.Shape();
+  for(let p=0;p<10;p++){const angle=-Math.PI/2+p*Math.PI/5,r=p%2?.42:.95,x=Math.cos(angle)*r,y=Math.sin(angle)*r;if(p===0)starShape.moveTo(x,y);else starShape.lineTo(x,y);}
+  starShape.closePath();
+  const gardenStarGeo=new THREE.ShapeGeometry(starShape);
+  const gardenStarMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.92,side:THREE.DoubleSide,depthWrite:false});
+  const gardenStars=new THREE.InstancedMesh(gardenStarGeo,gardenStarMat,48),starDummy=new THREE.Object3D();
+  const gardenStarColors=[0xffd76b,0x78eaff,0xff8fc8,0xc1a0ff,0xb4f5a7].map(c=>new THREE.Color(c));
+  for(let n=0;n<24;n++)for(const side of [-1,1]){
+    const index=n*2+(side>0?1:0),pathX=Math.sin(n*.19)*1.7;
+    starDummy.position.set(pathX+side*(6+(n%3)*.22),1.8+(n%4)*.42,gardenZ-2.5-n*3);
+    starDummy.rotation.set(0,0,(n%5)*.12);
+    const scale=.31+(n%3)*.055;starDummy.scale.set(scale,scale,scale);starDummy.updateMatrix();
+    gardenStars.setMatrixAt(index,starDummy.matrix);
+    gardenStars.setColorAt(index,gardenStarColors[(n+(side>0?2:0))%gardenStarColors.length]);
+  }
+  gardenStars.instanceMatrix.needsUpdate=true;if(gardenStars.instanceColor)gardenStars.instanceColor.needsUpdate=true;
+  gardenStars.castShadow=false;gardenStars.receiveShadow=false;garden.add(gardenStars);
   // Exterior palace landmark only: the player never enters another room or gate.
   place("building_castle_red",0,-1,END-61,27);place("building_tower_A_red",-11,-1,END-55,16);place("building_tower_A_red",11,-1,END-55,16);
   for(const side of [-1,1]){const tree=place("tree_single_A",side*10,0,END-34,6,side*.15,garden);tree.traverse(o=>{if(o.isMesh)o.castShadow=false;});}
@@ -1074,7 +1098,7 @@ function frame(t) {
     }
   }
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
-  moon.position.set(cam.x-110, 110, cam.z-300);
+  moon.position.set(cam.x-90, 90, cam.z-145);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   for(let ci=chestKeyAnimations.length-1;ci>=0;ci--){
     const anim=chestKeyAnimations[ci];
