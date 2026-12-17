@@ -7,7 +7,7 @@ const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0, wallTrialDone:false,
-  keys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
+  keys: new Set(), firstKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
@@ -113,7 +113,10 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
-const treasureChests = [], treasureChestCoins = [];
+const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [];
+let companionKey = null;
+const rewardCoinGeometry = new THREE.CylinderGeometry(.15,.15,.05,12);
+const rewardCoinMaterial = new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.86,roughness:.23,emissive:0x5b3207,emissiveIntensity:.22});
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
@@ -228,19 +231,21 @@ function buildIsland(i) {
   // Python-only treasure chest, reusing the final hall gold chest model.
   const chestX=-side*6.4, chestZ=z+13;
   const chestGroup=new THREE.Group();chestGroup.visible=false;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
-  add(new THREE.CylinderGeometry(1.48,1.62,.28,18),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.14,chestZ,chestGroup);
-  place("chest_gold",chestX,.28,chestZ,2.7,0,chestGroup);
-  const chestHalo=add(new THREE.TorusGeometry(1.72,.055,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.65}),chestX,.08,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
-  const chestLight=new THREE.PointLight(0xffc84c,1.7,9);chestLight.position.set(chestX,2.5,chestZ);chestGroup.add(chestLight);
+  add(new THREE.CylinderGeometry(.92,1.02,.2,14),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.1,chestZ,chestGroup);
+  const chestModel=place("chest_gold",chestX,.2,chestZ,1.78,0,chestGroup);
+  const chestBaseY=chestModel.position.y;
+  const chestHalo=add(new THREE.TorusGeometry(1.18,.035,6,20),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.06,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
+  const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);
   const rewardCoins=[];
-  for(let rewardIndex=0;rewardIndex<5;rewardIndex++){
-    const offset=(rewardIndex-2)*.62,coinX=chestX+offset,coinZ=chestZ+1.8+(rewardIndex%2)*.28;
-    const coinGroup=new THREE.Group();coinGroup.visible=false;coinGroup.position.set(coinX,1.05,coinZ);chestGroup.add(coinGroup);
-    const coinModel=place("coin",0,0,0,.46,0,coinGroup);coinModel.rotation.x=Math.PI/2;
-    const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.05,phase:rewardIndex+i*.7,popStarted:0,popStartY:2.5};
+  for(let rewardIndex=0;rewardIndex<3;rewardIndex++){
+    const offset=(rewardIndex-1)*.52,coinX=chestX+offset,coinZ=chestZ+1.02;
+    const coinGroup=new THREE.Group();coinGroup.visible=false;coinGroup.position.set(coinX,1.12,coinZ);chestGroup.add(coinGroup);
+    const coinMesh=new THREE.Mesh(rewardCoinGeometry,rewardCoinMaterial);coinMesh.rotation.x=Math.PI/2;coinGroup.add(coinMesh);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,5,16),rewardCoinMaterial);rim.position.z=.028;coinGroup.add(rim);
+    const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
-  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false});
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
