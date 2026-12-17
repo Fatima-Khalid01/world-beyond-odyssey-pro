@@ -122,6 +122,9 @@ const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [];
 let companionKey = null;
 const rewardCoinGeometry = new THREE.CylinderGeometry(.15,.15,.05,12);
 const rewardCoinMaterial = new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.86,roughness:.23,emissive:0x5b3207,emissiveIntensity:.22});
+const pathTileGeometry=new THREE.BoxGeometry(3.6,0.12,1.6);
+const pathTileMaterials=[matte(0xa79cae),matte(0xb9aeb8)];
+const pathTileDummy=new THREE.Object3D();
 const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palaceBlocker = -1;
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
@@ -164,9 +167,21 @@ function hurt(source){
 function buildIsland(i) {
   const z = gateZ(i), mid = z + GAP/2, c = color(CHAMBERS[i].color);
   island(0, 0, mid, 12.6, 13, GROUND[i]);
-  for (let k = 0; k < 13; k++) {                                   // stone path
-    const t = add(new THREE.BoxGeometry(3.6, 0.12, 1.6), matte(k%2 ? 0xb9aeb8 : 0xa79cae), 0, 0.03, z + 1 + k*2);
-    t.receiveShadow = true; pathMeshes.push(t);
+  // Batch alternating stone tiles into two GPU draw calls per island.
+  const pathBatches=[
+    new THREE.InstancedMesh(pathTileGeometry,pathTileMaterials[0],7),
+    new THREE.InstancedMesh(pathTileGeometry,pathTileMaterials[1],6)
+  ];
+  const pathCounts=[0,0];
+  for(let k=0;k<13;k++){
+    const batch=k%2,mesh=pathBatches[batch];
+    pathTileDummy.position.set(0,0.03,z+1+k*2);
+    pathTileDummy.rotation.set(0,0,0);pathTileDummy.scale.set(1,1,1);pathTileDummy.updateMatrix();
+    mesh.setMatrixAt(pathCounts[batch]++,pathTileDummy.matrix);
+  }
+  for(const mesh of pathBatches){
+    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+    mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);pathMeshes.push(mesh);
   }
   if ([1,3,5,7].includes(i)) buildSpikeWheel(z + GAP*0.54, i);     // moving iron wheel trap
   if (batTemplate && [1,3,5,7].includes(i)) {
@@ -700,7 +715,7 @@ function collect() {
    // Five coins from each solved chest can be collected one at a time.
    if(!state.learning){
      treasureChestCoins.forEach(coin=>{
-       if(coin.group.visible&&near(coin.x,coin.z,.82)){
+       if(coin.group.visible&&near(coin.x,coin.z,1.2)){
          coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();beep([988,1318],"triangle");
          banner("Golden coin collected!","You collected a coin · "+state.coins+" total.");
        }
@@ -946,9 +961,10 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,frameTimeAverage=16.7;
+let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,frameTimeAverage=16.7;
 let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,0.72);
 const companionFollowTarget=new THREE.Vector3();
+renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
   renderer.setPixelRatio(renderScale);renderer.setSize(w,h,false);
@@ -962,7 +978,7 @@ function frame(t) {
   const dt=Math.min(0.05,(t-(last||t-16.7))/1000);last=t;
   move(dt);
   updateWheelWarning();
-  if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
+  if(state.playing&&t-lastInteractionCheck>=90){collect();lastInteractionCheck=t;}else if(!state.playing)cam.yaw=Math.sin(t/5000)*0.2;
   const w=innerWidth,h=innerHeight;
   if(w!==renderWidth||h!==renderHeight)applyRenderSize();
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
@@ -1063,7 +1079,16 @@ function frame(t) {
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
   if(healthHud)healthHud.hidden=!state.playing||state.learning;
   if(t-lastHud>120){hud();lastHud=t;}
-  renderer.render(scene, camera);
+  renderer.info.reset();
+  renderer.render(scene,camera);
+  if(t-lastPerformanceUpdate>450){
+    const panel=$("performancePanel"),stats=$("performanceStats");
+    if(panel&&!panel.hidden&&stats){
+      const info=renderer.info,fps=Math.round(1000/Math.max(1,frameTimeAverage));
+      stats.textContent=`FPS ${fps} · Draw calls ${info.render.calls} · Triangles ${info.render.triangles.toLocaleString()} · Resolution ${Math.round(renderScale*100)}%`;
+    }
+    lastPerformanceUpdate=t;
+  }
   requestAnimationFrame(frame);
 }
 
