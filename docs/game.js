@@ -229,7 +229,7 @@ function buildIsland(i) {
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
-  const chestX=-side*6.4, chestZ=z+13;
+  const chestX=-side*6.4, chestZ=z+10.2;
   const chestGroup=new THREE.Group();chestGroup.visible=false;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
   add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
   const chestModel=place("chest_gold",chestX,.16,chestZ,1.38,0,chestGroup);
@@ -245,7 +245,7 @@ function buildIsland(i) {
     const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
-  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -473,7 +473,7 @@ function makeRoyalKey(kind="gold"){
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
-  const key=makeRoyalKey(kind);key.scale.setScalar(.64);
+  const key=makeRoyalKey(kind);key.scale.setScalar(chestKey?.54:.64);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:chestKey?0x68f3ff:0xffd66b,transparent:true,opacity:.78}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xb5fbff:0xfff0a6,transparent:true,opacity:.9}));
@@ -939,11 +939,11 @@ function frame(t) {
     anim.mesh.position.lerpVectors(anim.start,anim.target,eased);
     anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
     if(p>=1){
-      scene.remove(anim.mesh);anim.chest.opened=true;anim.chest.unlocking=false;
-      anim.chest.model.rotation.x=-.22;anim.chest.model.rotation.y=.08;anim.chest.halo.material.opacity=.9;anim.chest.light.intensity=1.8;
-      chestKeyAnimations.splice(ci,1);banner("Treasure chest unlocked!","One more Python riddle will release the coins and your next golden key.");beep([784,988,1175,1568]);
+      scene.remove(anim.mesh);anim.chest.unlocking=false;anim.chest.opening=true;anim.chest.openingAt=t;anim.chest.openProgress=0;anim.chest.halo.material.opacity=.95;anim.chest.light.intensity=2.2;
+      chestKeyAnimations.splice(ci,1);banner("The chest lock clicks open!","Watch the treasure chest open…");beep([784,988,1175,1568]);
     }
   }
+  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1050),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.model.rotation.x=-.22-.42*ease;chest.model.rotation.y=.08+Math.sin(p*Math.PI)*.035;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","Inside are golden coins and a royal key. Solve the next Python code riddle to claim them.");beep([784,988,1175,1568,1760]);}}});
   if(companionKey&&state.playing){
     const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
     const follow=new THREE.Vector3(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
