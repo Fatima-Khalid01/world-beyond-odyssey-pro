@@ -1088,7 +1088,7 @@ function frame(t) {
       }
     }
   }
-  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
+  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;state.open=false;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
