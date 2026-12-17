@@ -276,9 +276,9 @@
     if(passed){$("solveMap").onclick=renderMap;return;}
     panel.querySelectorAll("[data-answer]").forEach(b=>b.onclick=()=>{const chosen=Number(b.dataset.answer);if(chosen===q[2]){b.classList.add("correct");panel.querySelectorAll("[data-answer]").forEach(z=>z.disabled=true);$("quizFeedback").textContent="Exactly! "+q[3];const next=document.createElement("button");next.className="academy-primary";next.textContent=quiz===x.quiz.length-1?"Complete lesson · 100 XP":"Next question →";$("quizFeedback").after(next);next.onclick=()=>{quiz++;if(quiz>=x.quiz.length&&!isDone(index)){state.done[lang].push(index);state.done[lang].sort((a,b)=>a-b);state.xp[lang]+=100;save();}renderTab();};}else{b.classList.add("wrong");b.disabled=true;$("quizFeedback").textContent="Not quite. "+q[3]+" Try another option.";}}); 
   }
-  function boot(){
-    $("goStart").addEventListener("click",()=>{lang="go";index=0;tab="learn";renderMap();});
-    $("pythonStart").addEventListener("click",()=>{lang="python";index=0;tab="learn";renderMap();});
-  }
-  boot();
+  window.openOdysseyLearningAcademy = language => {
+    if(language==="go"||language==="python") lang=language;
+    index=0;tab="learn";slide=0;quiz=0;
+    renderMap();
+  };
 })();
