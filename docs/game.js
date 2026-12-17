@@ -470,13 +470,31 @@ function makeRoyalKey(){
  const toothB=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),darkGold);toothB.position.set(-.025,-.27,0);key.add(toothB);
  const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
 }
+function createCompanionKey(x,y,z){
+  const key=makeRoyalKey();key.scale.setScalar(.78);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:0xffd66b,transparent:true,opacity:.78}));
+  halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
+  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:0xfff0a6,transparent:true,opacity:.9}));
+  sparkle.position.set(.34,.48,.05);key.add(sparkle);
+  key.position.set(x,y,z);scene.add(key);return key;
+}
+function launchKeyToChest(index){
+  const chest=treasureChests[index];if(!chest)return;
+  const mesh=companionKey||createCompanionKey(cam.x,cam.y,cam.z);
+  companionKey=null;
+  const start=mesh.position.clone();
+  const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.42);
+  chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980});
+}
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
-  const start=target.clone().add(new THREE.Vector3(0,1.1,1.8));
-  const mesh=makeRoyalKey();mesh.scale.setScalar(.62);mesh.position.copy(start);scene.add(mesh);keys.push({mesh,start,target,side:0});
-  gateUnlockAnimations.push({chapter,lock,keys,started:performance.now(),duration:1450});
-  state.open=true;$("gatePanel").hidden=true;banner('The golden key awakens','Your golden key is drawn towards the ancient lock…');beep([523,659,784,988]);
+  const hasCompanion=!!companionKey;
+  const mesh=hasCompanion?companionKey:makeRoyalKey();companionKey=null;
+  const start=hasCompanion?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
+  mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
+  gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
+  state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","Your floating golden key glides into the ancient lock…");beep([523,659,784,988]);
 }
 
 function submitGateOffer(){
@@ -537,6 +555,16 @@ go:[
 {key:["Key-value data uses a map.","Which Go type stores key-value pairs?","map","slice","array"],box:["A custom grouped record uses named fields.","Which type groups fields?","struct","interface","map"],gate:["I hold an ordered collection that can grow and shrink, unlike a fixed-size array. What am I?","Choose the Go type.","slice","array","map"]},
 {key:["A pointer stores an address.","Which symbol dereferences a pointer?","*","&","%"],box:["Go represents no error with a special value.","Which value means no error?","nil","false","zero"],gate:["When no error exists, I am nil. To detect danger, which check should you write?","Choose the condition.","err != nil","err == true","err > 0"]}
 ]};
+const pythonChestRewardTrials=[
+ ["TREASURE REWARD · PYTHON","coins = 2; coins += 3; print(coins) — what is printed?","5","4","6"],
+ ["TREASURE REWARD · PYTHON","items = ['key', 'coin']; print(len(items)) — what is printed?","2","1","3"],
+ ["TREASURE REWARD · PYTHON","total = 4 * 2; print(total) — what is printed?","8","6","4"],
+ ["TREASURE REWARD · PYTHON","coins = 0; for n in range(3): coins += 1; print(coins) — what is printed?","3","2","4"],
+ ["TREASURE REWARD · PYTHON","points = [2, 4, 6]; print(points[1]) — what is printed?","4","2","6"],
+ ["TREASURE REWARD · PYTHON","def reward(a, b): return a + b; print(reward(3, 5)) — what is printed?","8","15","5"],
+ ["TREASURE REWARD · PYTHON","bag = {'gold': 3}; bag['gold'] += 2; print(bag['gold']) — what is printed?","5","3","6"],
+ ["TREASURE REWARD · PYTHON","value = int('7'); print(value * 2) — what is printed?","14","9","72"]
+];
 const wheelTrials={
 python:[
 ["Rotation maths.","A wheel turns 3 times each second for 4 seconds. Total turns?","12","7","34"],
@@ -563,9 +591,9 @@ python:["SKY CITADEL · ADVANCED PYTHON","A function adds every even number in [
 go:["SKY CITADEL · ADVANCED GO","A loop adds every even number in []int{2,3,4,5}. What is the total?","6","9","14"]
 };
 function showTrial(stage,index,batRef=null){
-  const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
+  const data=stage==="wall"?["Royal logic check.","Which keyword begins a conditional?","if","for","def"]:stage==="sky"?skyTrials[state.language==="go"?"go":"python"]:stage==="wheel"?wheelTrials[state.language==="go"?"go":"python"][index]:stage==="boxReward"?pythonChestRewardTrials[index]:trialBank[state.language==="go"?"go":"python"][index][stage==="bat"?"gate":stage];
  pendingTrial={stage,index,batRef};state.open=true;
-  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"Golden Treasure Chest":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
+  $("relicTitle").textContent=stage==="key"?"A coded key inscription":stage==="box"?"Treasure Chest · First Lock":stage==="boxReward"?"Treasure Chest · Coin Code":stage==="gate"?"The ancient gate's final seal":stage==="wheel"?"Iron wheel · Emergency code":stage==="wall"?"The royal hall · Hidden wall seal":"Bat attack · Emergency code";
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
