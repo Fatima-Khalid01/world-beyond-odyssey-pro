@@ -519,7 +519,8 @@ function createCompanionKey(x,y,z,kind="gold"){
 }
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
-  // The first key exists only for this lock animation; it never follows the player.
+  // Consume the HUD-only key marker, then show the blue 3D key only during its flight.
+  carriedKeyKind=null;
   const mesh=createCompanionKey(cam.x,cam.y,cam.z,"chest");
   const start=mesh.position.clone();
   const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.76);
@@ -658,14 +659,14 @@ function answerTrial(choice){
     keyCollecting.set(index,performance.now());
     state.firstKeys.add(index);
     carriedKeyKind="chest";
-    banner("First key found!","Your blue key is floating beside you. Take it to the treasure chest.");
+    banner("First key secured!","Your first-key marker is shown at the top-right. Approach the chest from the front.");
     beep([659,784,988,1318,1568]);
   }
   else if(stage==="box"){
     const chest=treasureChests[index];
     if(chest&&!chest.opened&&!chest.unlocking){
       chest.unlocking=true;launchKeyToChest(index);
-      banner("The first key is turning!","Your golden key is unlocking the treasure chest…");
+      banner("The first key is turning!","Your blue key is flying into the chest lock…");
       $("relicRiddle").hidden=true;pendingTrial=null;state.open=false;return;
     }
   }
