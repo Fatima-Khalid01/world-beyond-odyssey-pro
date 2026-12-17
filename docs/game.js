@@ -118,7 +118,7 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
-const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [];
+const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [], rewardKeyAnimations = [];
 let carriedKeyKind = null;
 const rewardCoinGeometry = new THREE.CylinderGeometry(.15,.15,.05,12);
 const rewardCoinMaterial = new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.86,roughness:.23,emissive:0x5b3207,emissiveIntensity:.22});
@@ -517,14 +517,60 @@ function createCompanionKey(x,y,z,kind="gold"){
   sparkle.position.set(.34,.48,.05);key.add(sparkle);
   key.position.set(x,y,z);scene.add(key);return key;
 }
+function disposeTransientKey(key){
+  if(!key)return;
+  key.parent?.remove(key);
+  key.traverse(node=>{
+    if(node.geometry)node.geometry.dispose();
+    if(node.material){
+      if(Array.isArray(node.material))node.material.forEach(material=>material.dispose());
+      else node.material.dispose();
+    }
+  });
+}
+function updateKeyBadge(){
+  const badge=$("companionKeyHud");
+  if(!badge)return;
+  const active=!!carriedKeyKind&&state.playing;
+  badge.hidden=!active;
+  badge.classList.toggle("blue-key",carriedKeyKind==="chest");
+  badge.classList.toggle("gold-key",carriedKeyKind==="gold"||carriedKeyKind==="gold-flight");
+  badge.classList.toggle("key-claimed",carriedKeyKind==="gold");
+  const label=badge.querySelector(".key-hud-label");
+  if(label)label.textContent=carriedKeyKind==="chest"?"FIRST KEY READY":
+    (carriedKeyKind==="gold"||carriedKeyKind==="gold-flight")?"YOUR ROYAL KEY":"";
+}
+function getKeyBadgeWorldTarget(){
+  const badge=$("companionKeyHud");
+  if(!badge)return camera.position.clone().add(new THREE.Vector3(.8,.6,-3));
+  const rect=badge.getBoundingClientRect();
+  const nx=((rect.left+rect.width*.5)/Math.max(1,innerWidth))*2-1;
+  const ny=1-((rect.top+rect.height*.5)/Math.max(1,innerHeight))*2;
+  camera.updateMatrixWorld(true);
+  const rayPoint=new THREE.Vector3(nx,ny,.45).unproject(camera);
+  return rayPoint.sub(camera.position).normalize().multiplyScalar(3.6).add(camera.position);
+}
+function launchRoyalKeyToHud(chest){
+  if(!chest||!chest.insideKey)return;
+  chest.model.updateMatrixWorld(true);
+  const start=chest.insideKey.getWorldPosition(new THREE.Vector3());
+  chest.insideKey.visible=false;
+  carriedKeyKind="gold-flight";
+  updateKeyBadge();
+  const mesh=createCompanionKey(start.x,start.y,start.z,"gold");
+  mesh.scale.setScalar(.82);
+  const control=start.clone().lerp(camera.position,.48);
+  control.y+=1.15;
+  rewardKeyAnimations.push({mesh,start,control,chest,started:performance.now(),duration:1750});
+}
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
-  // Consume the HUD-only key marker, then show the blue 3D key only during its flight.
-  carriedKeyKind=null;
+  // The blue key appears only for the chest interaction; it is never carried beside the player.
+  carriedKeyKind=null;updateKeyBadge();
   const mesh=createCompanionKey(cam.x,cam.y,cam.z,"chest");
   const start=mesh.position.clone();
-  const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.76);
-  chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980});
+  const target=new THREE.Vector3(chest.x,chest.model.position.y+.55,chest.z+.74);
+  chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980,phase:"fly",turnStarted:0});
 }
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
@@ -667,17 +713,15 @@ function answerTrial(choice){
     if(chest&&!chest.opened&&!chest.unlocking){
       chest.unlocking=true;launchKeyToChest(index);
       banner("The first key is turning!","Your blue key is flying into the chest lock…");
-      $("relicRiddle").hidden=true;pendingTrial=null;state.open=false;return;
+      $("relicRiddle").hidden=true;pendingTrial=null;state.open=true;return;
     }
   }
   else if(stage==="boxReward"){
     const chest=treasureChests[index];
     if(chest&&chest.opened&&!chest.rewardSolved){
-      chest.rewardSolved=true;chest.rewardPrompted=false;chest.insideKey.visible=false;state.keys.add(index);
-      const openedAt=performance.now();
-      chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
-      carriedKeyKind="gold";
-      banner("The treasure is yours!","Three golden coins and a royal key! Your new key will float beside you to the gate.");
+      chest.rewardSolved=true;chest.rewardPrompted=false;state.keys.add(index);
+      launchRoyalKeyToHud(chest);
+      banner("A royal treasure awakens!","Watch your golden key rise from the chest and enter the royal-key seal.");
       beep([659,784,988,1175,1318,1568,1760]);
     }
   }
@@ -686,7 +730,7 @@ function answerTrial(choice){
   else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
   else if(stage==="wall"){state.wallTrialDone=true;palaceDoorTarget=1;banner("The royal seal is broken!","The wall is opening. Walk straight ahead into the treasure hall.");beep([523,659,784,1047,1318]);}
  else if(stage==="sky"){state.won=true;state.coins+=250;$("win").querySelector("h2").textContent="ASCENSION COMPLETE";$("win").querySelectorAll("p")[0].textContent="YOU CONQUERED THE SKY CITADEL";$("win").querySelectorAll("p")[1].textContent="You mastered the final advanced challenge. The World Beyond is yours!";$("winGoldLine").hidden=false;$("score").textContent=state.coins;$("skyJourney").hidden=true;$("win").hidden=false;state.open=true;beep([523,659,784,1047,1319,1568,2093]);}
- pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;
+ pendingTrial=null;$("relicRiddle").hidden=true;state.open=stage==="boxReward";
 }
 
 function showRelicRiddle(kind,index){showTrial(kind,index);}
@@ -744,7 +788,7 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!carriedKeyKind||!state.playing;keyBadge.classList.toggle("blue-key",carriedKeyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=carriedKeyKind==="chest"?"FIRST KEY READY":carriedKeyKind==="gold"?"ROYAL KEY READY":"";}
+  updateKeyBadge();
    $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Key offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} Golden key`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
@@ -851,8 +895,10 @@ function start() {
     chest.model.rotation.set(0,0,0);chest.lidPivot.rotation.set(0,0,0);chest.insideKey.visible=true;chest.halo.material.opacity=.52;chest.light.intensity=.85;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
   });
-  chestKeyAnimations.length=0;
-  carriedKeyKind=null;
+  chestKeyAnimations.forEach(anim=>disposeTransientKey(anim.mesh));
+  rewardKeyAnimations.forEach(anim=>disposeTransientKey(anim.mesh));
+  chestKeyAnimations.length=0;rewardKeyAnimations.length=0;
+  carriedKeyKind=null;updateKeyBadge();
   // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
   if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
@@ -988,16 +1034,58 @@ function frame(t) {
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
   camera.rotation.set(cam.pitch, -cam.yaw, 0);
+  for(let ri=rewardKeyAnimations.length-1;ri>=0;ri--){
+    const anim=rewardKeyAnimations[ri],p=Math.min(1,(t-anim.started)/anim.duration),q=1-p;
+    const target=getKeyBadgeWorldTarget();
+    // A quadratic arc lifts the key out of the chest and guides it into the HUD seal.
+    anim.mesh.position.set(
+      q*q*anim.start.x+2*q*p*anim.control.x+p*p*target.x,
+      q*q*anim.start.y+2*q*p*anim.control.y+p*p*target.y,
+      q*q*anim.start.z+2*q*p*anim.control.z+p*p*target.z
+    );
+    anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
+    const shrink=p>.82?Math.max(.025,1-(p-.82)/.18):1;
+    anim.mesh.scale.setScalar(.82*shrink);
+    if(p>=1){
+      disposeTransientKey(anim.mesh);
+      carriedKeyKind="gold";updateKeyBadge();
+      const badge=$("companionKeyHud");if(badge){badge.classList.remove("key-claimed");void badge.offsetWidth;badge.classList.add("key-claimed");}
+      const openedAt=t;
+      anim.chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
+      rewardKeyAnimations.splice(ri,1);state.open=false;
+      banner("Your royal key is secured!","The key has entered its royal seal. Collect the golden coins around the chest.");
+      beep([988,1175,1318,1568,1760,2093]);
+    }
+  }
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
   for(let ci=chestKeyAnimations.length-1;ci>=0;ci--){
-    const anim=chestKeyAnimations[ci],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.mesh.position.lerpVectors(anim.start,anim.target,eased);
-    anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
-    if(p>=1){
-      scene.remove(anim.mesh);anim.chest.unlocking=false;anim.chest.opening=true;anim.chest.openingAt=t;anim.chest.openProgress=0;anim.chest.halo.material.opacity=.95;anim.chest.light.intensity=2.2;
-      chestKeyAnimations.splice(ci,1);banner("The chest lock clicks open!","Watch the treasure chest open…");beep([784,988,1175,1568]);
+    const anim=chestKeyAnimations[ci];
+    if(anim.phase==="fly"){
+      const elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3);
+      anim.mesh.position.lerpVectors(anim.start,anim.target,ease);
+      anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.16;
+      if(p>=1){
+        // Seat the blue key against the front lock and twist it before the lid releases.
+        anim.chest.model.attach(anim.mesh);
+        anim.mesh.position.set(0,.55,.755);anim.mesh.rotation.set(0,0,0);
+        anim.phase="turn";anim.turnStarted=t;
+        banner("Blue key accepted!","The key is seated in the chest lock…");
+        beep([784,988,1175]);
+      }
+    }else{
+      const p=Math.min(1,(t-anim.turnStarted)/620),ease=1-Math.pow(1-p,3);
+      anim.mesh.rotation.z=ease*Math.PI*2;
+      anim.mesh.scale.setScalar(.72*(1-.18*ease));
+      if(p>=1){
+        disposeTransientKey(anim.mesh);
+        anim.chest.unlocking=false;anim.chest.opening=true;anim.chest.openingAt=t;
+        anim.chest.openProgress=0;anim.chest.halo.material.opacity=.95;anim.chest.light.intensity=2.2;
+        chestKeyAnimations.splice(ci,1);
+        banner("The chest lock clicks open!","The royal treasure chest is opening…");
+        beep([784,988,1175,1568]);
+      }
     }
   }
   treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
@@ -1046,9 +1134,10 @@ function frame(t) {
        coin.group.rotation.y=t/430+coin.phase;
      }
    });
-  spin.forEach(m => m.rotation.y = t/600);
-  hazardWheels.forEach((h,i)=>{h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
+  spin.forEach(m => {if(m.visible)m.rotation.y=t/600;});
+  hazardWheels.forEach((h,i)=>{if(!h.rig.visible||h.cleared)return;h.rig.position.x=Math.sin(t/680+h.phase)*4.4;h.wheel.rotation.z=t/260*(i%2?-1:1);});
   flyingBats.forEach((b,i)=>{
+    if(!b.active||!b.group.visible)return;
     const elapsed=t/1000+b.phase, swoop=(state.challenge&&state.challengeLevel==="adventurous"&&Math.sin(elapsed*1.35)>0.72);
     const guardingKey=state.challenge&&state.challengeLevel==="adventurous"&&!state.keys.has(i);
     const targetX=swoop?cam.x:(guardingKey?(keyItems[i]?.x??b.homeX):b.homeX+Math.sin(elapsed*.8)*2.4);
