@@ -225,10 +225,18 @@ function buildIsland(i) {
   const edgeMat=new THREE.MeshStandardMaterial({color:0x987044,metalness:.88,roughness:.24,emissive:0x241506});
   const brassMat=new THREE.MeshStandardMaterial({color:0xe4bd72,metalness:.9,roughness:.2,emissive:0x382006});
   const darkMat=new THREE.MeshStandardMaterial({color:0x090b0e,metalness:.35,roughness:.48});
+  // The U-shaped shackle stays visibly seated in the lock until the key unlocks it.
+  const shackleGroup=new THREE.Group();shackleGroup.position.set(0,1.02,.02);lockPair.add(shackleGroup);
   const shackle=new THREE.Mesh(new THREE.TorusGeometry(.57,.145,12,36,Math.PI),edgeMat);
-  shackle.position.set(0,1.02,.02);lockPair.add(shackle);
+  shackleGroup.add(shackle);
   const shackleCore=new THREE.Mesh(new THREE.TorusGeometry(.43,.075,10,32,Math.PI),ironMat);
-  shackleCore.position.set(0,1.02,.035);lockPair.add(shackleCore);
+  shackleCore.position.z=.015;shackleGroup.add(shackleCore);
+  // Two hidden stems make the shackle read as a closed, connected padlock.
+  for(const x of [-.57,.57]){
+    const stem=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.9,10),edgeMat);
+    stem.position.set(x,-.4,0);shackleGroup.add(stem);
+  }
+  lockPair.userData.shackleGroup=shackleGroup;
   const back=new THREE.Mesh(new THREE.BoxGeometry(3.35,2.45,.2),edgeMat);back.position.z=-.13;lockPair.add(back);
   const body=new THREE.Mesh(new THREE.BoxGeometry(3.12,2.25,.34),ironMat);body.position.z=.015;lockPair.add(body);
   const innerFrame=new THREE.Mesh(new THREE.BoxGeometry(2.91,2.04,.12),brassMat);innerFrame.position.z=.205;lockPair.add(innerFrame);
@@ -929,10 +937,16 @@ function start() {
   });
   chestKeyAnimations.forEach(anim=>disposeTransientKey(anim.mesh));
   rewardKeyAnimations.forEach(anim=>disposeTransientKey(anim.mesh));
-  chestKeyAnimations.length=0;rewardKeyAnimations.length=0;
+  gateUnlockAnimations.forEach(anim=>anim.keys.forEach(key=>disposeTransientKey(key.mesh)));
+  chestKeyAnimations.length=0;rewardKeyAnimations.length=0;gateUnlockAnimations.length=0;
   carriedKeyKind=null;updateKeyBadge();
-  // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
-  if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
+  // Every uncompleted gate starts with a fully seated, closed shackle.
+  gateLocks.forEach((lock,index)=>{
+    if(!lock)return;
+    const shackle=lock.userData.shackleGroup;
+    if(shackle){shackle.position.set(0,1.02,.02);shackle.rotation.set(0,0,0);}
+    lock.visible=!state.learning&&index>=state.solved;
+  });
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
   setWheelWarning(false);
@@ -1132,7 +1146,10 @@ function frame(t) {
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
-    if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;inner.position.y=1.02+lift*.72;inner.rotation.z=lift*.18;}
+    if(p>=1){
+      const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.userData.shackleGroup;
+      if(shackle){shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;}
+    }
     if(elapsed>anim.duration+650){anim.keys.forEach(k=>disposeTransientKey(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
   gates.forEach((g,i)=>{
