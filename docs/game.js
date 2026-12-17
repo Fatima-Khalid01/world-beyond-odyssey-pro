@@ -608,15 +608,10 @@ function answerTrial(choice){
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
   if(stage==="key"){
     keyCollecting.set(index,performance.now());
-    {
-      state.firstKeys.add(index);
-      const item=keyItems[index];
-      companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z,"chest");
-      banner("First golden key found!","Your key is floating beside you. Take it to the small treasure chest.");
-    }else{
-      state.keys.add(index);
-      banner("Golden key collected!","Return to the gate and submit your key.");
-    }
+    state.firstKeys.add(index);
+    const item=keyItems[index];
+    companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z,"chest");
+    banner("First key found!","Your blue key is floating beside you. Take it to the treasure chest.");
     beep([659,784,988,1318,1568]);
   }
   else if(stage==="box"){
