@@ -277,11 +277,14 @@ function buildIsland(i) {
 }
 
 function buildHall() {
-  const gardenZ=END+24,garden=new THREE.Group();scene.add(garden);
+  const gardenZ=END+34,garden=new THREE.Group();scene.add(garden);
   const pathMat=new THREE.MeshStandardMaterial({color:0xc7b99e,roughness:.88}),grassMat=new THREE.MeshStandardMaterial({color:0x496b45,roughness:1}),stemMat=new THREE.MeshStandardMaterial({color:0x3f7044,roughness:.9});
   const flowerMats=[0xe58eaf,0xf4cf75,0xb998e8,0xf7eee1,0xd96f9b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.58}));
   const stemGeo=new THREE.CylinderGeometry(.035,.045,.58,5),bloomGeo=new THREE.IcosahedronGeometry(.25,1),dummy=new THREE.Object3D(),flowers=[];
-  for(let n=0;n<42;n++){
+  // Continuous courtyard lawn underneath the paving and both flower borders.
+  const courtyardGround=add(new THREE.PlaneGeometry(36,104),matte(0x496b45),0,-.16,END-8,garden);
+  courtyardGround.rotation.x=-Math.PI/2;courtyardGround.receiveShadow=true;
+  for(let n=0;n<48;n++){
     const z=gardenZ-n*1.55,x=Math.sin(n*.19)*1.7,tile=add(new THREE.BoxGeometry(4.5,.14,1.68),pathMat,x,.02,z,garden);tile.rotation.y=Math.sin(n*.19)*.08;tile.receiveShadow=true;
     for(const side of [-1,1]){
       const bx=x+side*4.05,bz=z,bed=add(new THREE.CylinderGeometry(1.2,1.3,.2,16),grassMat,bx,.015,bz,garden);bed.receiveShadow=true;
@@ -374,6 +377,7 @@ function buildWorld() {
   buildLearningScrolls();
   for (const s of [-1,1]) { prop("tree_single_A", s*6, 3, 4, s, 0.6); prop("tree_single_B", s*6.5, 9, 3.4, s, 0.6); }
   for (let i = 0; i < N; i++) buildIsland(i);
+  if(gateLocks.length!==N||gateLocks.some(lock=>!lock))console.warn("A gate lock is missing:",gateLocks.length,"of",N);
   buildHall();
   for (let k = 0; k < 20; k++) {                                   // far islands, mountains and clouds
     const x = (k%2?1:-1)*(34+rnd(k)*50), z = 10 - k*14, y = -4 + rnd(k+9)*10;
@@ -737,6 +741,8 @@ function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(lo
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{chest.group.visible=state.language==="python"&&!state.learning;});
+  // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
+  if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
   setWheelWarning(false);
