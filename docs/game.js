@@ -459,10 +459,11 @@ function showGatePanel(){
   $("gateSubmit").disabled=false;$("gateSubmit").textContent='Submit key & open gate';$("gatePanel").hidden=false;
 }
 
-function makeRoyalKey(){
+function makeRoyalKey(kind="gold"){
  const key=new THREE.Group();
- const gold=new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.88,roughness:.19,emissive:0x7a4308,emissiveIntensity:.42});
- const darkGold=new THREE.MeshStandardMaterial({color:0xb77927,metalness:.82,roughness:.24});
+ const chestKey=kind==="chest";
+ const gold=new THREE.MeshStandardMaterial({color:chestKey?0x62e5e8:0xffd15c,metalness:.84,roughness:.2,emissive:chestKey?0x075c72:0x7a4308,emissiveIntensity:.42});
+ const darkGold=new THREE.MeshStandardMaterial({color:chestKey?0x247d98:0xb77927,metalness:.82,roughness:.24});
  const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,10,28),gold);bow.position.y=.42;key.add(bow);
  const centre=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),darkGold);centre.position.y=.42;key.add(centre);
  const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.54,.09),gold);shaft.position.y=.08;key.add(shaft);
@@ -470,11 +471,12 @@ function makeRoyalKey(){
  const toothB=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),darkGold);toothB.position.set(-.025,-.27,0);key.add(toothB);
  const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
 }
-function createCompanionKey(x,y,z){
-  const key=makeRoyalKey();key.scale.setScalar(.64);
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:0xffd66b,transparent:true,opacity:.78}));
+function createCompanionKey(x,y,z,kind="gold"){
+  const chestKey=kind==="chest";
+  const key=makeRoyalKey(kind);key.scale.setScalar(.64);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:chestKey?0x68f3ff:0xffd66b,transparent:true,opacity:.78}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
-  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:0xfff0a6,transparent:true,opacity:.9}));
+  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xb5fbff:0xfff0a6,transparent:true,opacity:.9}));
   sparkle.position.set(.34,.48,.05);key.add(sparkle);
   key.position.set(x,y,z);scene.add(key);return key;
 }
@@ -609,7 +611,7 @@ function answerTrial(choice){
     if(state.language==="python"){
       state.firstKeys.add(index);
       const item=keyItems[index];
-      companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z);
+      companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z,"chest");
       banner("First golden key found!","Your key is floating beside you. Take it to the small treasure chest.");
     }else{
       state.keys.add(index);
@@ -659,6 +661,9 @@ function collect() {
   }
    // Python chapter treasure chests open only after their coding riddle is solved.
    if(!state.learning&&state.language==="python"&&!state.open){
+     treasureChests.forEach(item=>{if(!near(item.x,item.z,2.8))item.reminderShown=false;});
+     const sealedChest=treasureChests.find(item=>item.group.visible&&!item.opened&&!state.firstKeys.has(item.index)&&near(item.x,item.z,2.8));
+     if(sealedChest&&!sealedChest.reminderShown){sealedChest.reminderShown=true;banner("The treasure chest is sealed","Go find and solve the first glowing key riddle before opening this chest.");}
      const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&state.firstKeys.has(item.index)&&near(item.x,item.z,2.35));
      if(chest){showRelicRiddle("box",chest.index);return;}
      const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&near(item.x,item.z,2.35));
@@ -798,7 +803,7 @@ function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
     chest.group.visible=state.language==="python"&&!state.learning;
-    chest.opened=false;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;
+    chest.opened=false;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
     chest.model.rotation.set(0,0,0);chest.halo.material.opacity=.52;chest.light.intensity=.85;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
   });
@@ -807,7 +812,7 @@ function start() {
   // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
   if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
-   if(state.learning||state.challenge){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
+   if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
   setWheelWarning(false);
   hazardWheels.forEach(h=>h.warningActive=false);
   if(!audio||audio.state==="closed")audio=new (window.AudioContext||window.webkitAudioContext)();
@@ -935,7 +940,7 @@ function frame(t) {
     anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
     if(p>=1){
       scene.remove(anim.mesh);anim.chest.opened=true;anim.chest.unlocking=false;
-      anim.chest.model.rotation.x=-.08;anim.chest.halo.material.opacity=.9;anim.chest.light.intensity=1.8;
+      anim.chest.model.rotation.x=-.22;anim.chest.model.rotation.y=.08;anim.chest.halo.material.opacity=.9;anim.chest.light.intensity=1.8;
       chestKeyAnimations.splice(ci,1);banner("Treasure chest unlocked!","One more Python riddle will release the coins and your next golden key.");beep([784,988,1175,1568]);
     }
   }
