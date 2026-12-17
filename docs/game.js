@@ -230,7 +230,7 @@ function buildIsland(i) {
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
   const chestX=-side*6.4, chestZ=z+10.2;
-  const chestGroup=new THREE.Group();chestGroup.visible=false;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
+  const chestGroup=new THREE.Group();chestGroup.visible=false;chestGroup.userData.sharedTreasure=true;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);goRealmDecor.push(chestGroup);
   add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
   const chestModel=place("chest_gold",chestX,.16,chestZ,1.38,0,chestGroup);
   const chestBaseY=chestModel.position.y;
@@ -608,7 +608,7 @@ function answerTrial(choice){
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
   if(stage==="key"){
     keyCollecting.set(index,performance.now());
-    if(state.language==="python"){
+    {
       state.firstKeys.add(index);
       const item=keyItems[index];
       companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z,"chest");
@@ -659,8 +659,8 @@ function collect() {
      if(state.keys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
-   // Python chapter treasure chests open only after their coding riddle is solved.
-   if(!state.learning&&state.language==="python"&&!state.open){
+   // Both Python and Go chapters use the two-key treasure chest quest.
+   if(!state.learning&&!state.open){
      treasureChests.forEach(item=>{if(!near(item.x,item.z,2.8))item.reminderShown=false;});
      const sealedChest=treasureChests.find(item=>item.group.visible&&!item.opened&&!state.firstKeys.has(item.index)&&near(item.x,item.z,2.8));
      if(sealedChest&&!sealedChest.reminderShown){sealedChest.reminderShown=true;banner("The treasure chest is sealed","Go find and solve the first glowing key riddle before opening this chest.");}
@@ -670,7 +670,7 @@ function collect() {
      if(rewardChest){rewardChest.rewardPrompted=true;showRelicRiddle("boxReward",rewardChest.index);return;}
    }
    // Five coins from each solved chest can be collected one at a time.
-   if(!state.learning&&state.language==="python"){
+   if(!state.learning){
      treasureChestCoins.forEach(coin=>{
        if(coin.group.visible&&near(coin.x,coin.z,1.75)){
          coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();beep([988,1318],"triangle");
@@ -802,7 +802,7 @@ function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(lo
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
-    chest.group.visible=state.language==="python"&&!state.learning;
+    chest.group.visible=!state.learning;
     chest.opened=false;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
     chest.model.rotation.set(0,0,0);chest.halo.material.opacity=.52;chest.light.intensity=.85;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
@@ -823,7 +823,7 @@ function start() {
 }
 function setRealm(language){
  state.language=language;
- pythonRealmDecor.forEach(g=>g.visible=language==="python");
+ pythonRealmDecor.forEach(g=>g.visible=language==="python"||g.userData.sharedTreasure===true);
  pythonCommonDecor.forEach(g=>g.visible=language==="python");
  goRealmDecor.forEach(g=>g.visible=language==="go");
  realmPaletteMeshes.forEach(({mesh,original})=>mesh.material.color.set(original));
@@ -863,7 +863,7 @@ function startChallenge(language,level){
   flyingBats.forEach((bat,i)=>{bat.active=level==="adventurous";bat.group.visible=level==="adventurous";});
 
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
-  state.solved=0;state.coins=0;state.keys.clear();state.firstKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;restoreLocalProgress(language,"challenge",level);
+  state.solved=0;state.coins=0;state.keys.clear();state.firstKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
   banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
