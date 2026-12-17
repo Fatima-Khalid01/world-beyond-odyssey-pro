@@ -664,7 +664,7 @@ function collect() {
      treasureChests.forEach(item=>{if(!near(item.x,item.z,2.8))item.reminderShown=false;});
      const sealedChest=treasureChests.find(item=>item.group.visible&&!item.opened&&!state.firstKeys.has(item.index)&&near(item.x,item.z,2.8));
      if(sealedChest&&!sealedChest.reminderShown){sealedChest.reminderShown=true;banner("The treasure chest is sealed","Go find and solve the first glowing key riddle before opening this chest.");}
-     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&state.firstKeys.has(item.index)&&near(item.x,item.z,2.35));
+     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&!item.opening&&!item.unlocking&&state.firstKeys.has(item.index)&&near(item.x,item.z,2.35));
      if(chest){showRelicRiddle("box",chest.index);return;}
      const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&near(item.x,item.z,2.35));
      if(rewardChest){rewardChest.rewardPrompted=true;showRelicRiddle("boxReward",rewardChest.index);return;}
