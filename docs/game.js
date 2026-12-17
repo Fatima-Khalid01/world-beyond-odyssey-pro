@@ -576,7 +576,7 @@ function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
   const hasCarriedKey=carriedKeyKind==="gold";
-  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;
+  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;updateKeyBadge();
   const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
   mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
   gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
@@ -1093,7 +1093,7 @@ function frame(t) {
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
     if(p>=1){const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.children[0],inner=anim.lock.children[1];shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;inner.position.y=1.02+lift*.72;inner.rotation.z=lift*.18;}
-    if(elapsed>anim.duration+650){anim.keys.forEach(k=>scene.remove(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
+    if(elapsed>anim.duration+650){anim.keys.forEach(k=>disposeTransientKey(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
