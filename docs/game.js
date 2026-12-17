@@ -490,7 +490,7 @@ function makeRoyalKey(kind="gold"){
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
-  const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.54:.64);
+  const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:chestKey?0x68f3ff:0xffd66b,transparent:true,opacity:.78}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xb5fbff:0xfff0a6,transparent:true,opacity:.9}));
@@ -502,7 +502,7 @@ function launchKeyToChest(index){
   const mesh=companionKey||createCompanionKey(cam.x,cam.y,cam.z);
   companionKey=null;
   const start=mesh.position.clone();
-  const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.42);
+  const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.76);
   chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980});
 }
 function beginGateUnlock(chapter){
@@ -529,6 +529,11 @@ function move(dt) {
   const r = (keys.KeyD||keys.ArrowRight?1:0) - (keys.KeyA||keys.ArrowLeft?1:0);
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), v = (keys.ShiftLeft ? 12 : 8)*dt/Math.max(1, Math.hypot(f, r));
   let x = cam.x + (s*f + c*r)*v, z = cam.z + (-c*f + s*r)*v;
+  for(const chest of treasureChests){
+    if(!chest.group.visible)continue;
+    const dx=x-chest.x,dz=z-chest.z,d=Math.hypot(dx,dz),radius=1.48;
+    if(d<radius&&d>.001){x=chest.x+dx/d*radius;z=chest.z+dz/d*radius;}
+  }
   for (const [ox, oz, or] of solids) {                             // push out of props
     const dx = x-ox, dz = z-oz;
     if (Math.abs(dx) >= or || Math.abs(dz) >= or) continue;
@@ -549,6 +554,12 @@ function move(dt) {
 }
 
 const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
+// The chest interaction is deliberately front-only, like approaching a real lock.
+const chestFrontReady = chest => {
+  const dx=chest.x-cam.x,dz=chest.z-cam.z,d=Math.hypot(dx,dz)||1;
+  const facing=Math.sin(cam.yaw)*(dx/d)-Math.cos(cam.yaw)*(dz/d);
+  return cam.z>chest.z+1.35&&Math.abs(dx)<1.35&&d<3.35&&facing>.68;
+};
 const nearGate = () => state.solved < N && cam.z - gateZ(state.solved) < 6.5;
 const hasKey = (i = state.solved) => state.keys.has(i);
 
@@ -676,15 +687,15 @@ function collect() {
      treasureChests.forEach(item=>{if(!near(item.x,item.z,2.8))item.reminderShown=false;});
      const sealedChest=treasureChests.find(item=>item.group.visible&&!item.opened&&!state.firstKeys.has(item.index)&&near(item.x,item.z,2.8));
      if(sealedChest&&!sealedChest.reminderShown){sealedChest.reminderShown=true;banner("The treasure chest is sealed","Go find and solve the first glowing key riddle before opening this chest.");}
-     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&!item.opening&&!item.unlocking&&state.firstKeys.has(item.index)&&near(item.x,item.z,2.35));
+     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&!item.opening&&!item.unlocking&&state.firstKeys.has(item.index)&&chestFrontReady(item));
      if(chest){showRelicRiddle("box",chest.index);return;}
-     const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&near(item.x,item.z,2.35));
+     const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&chestFrontReady(item));
      if(rewardChest){rewardChest.rewardPrompted=true;showRelicRiddle("boxReward",rewardChest.index);return;}
    }
    // Five coins from each solved chest can be collected one at a time.
    if(!state.learning){
      treasureChestCoins.forEach(coin=>{
-       if(coin.group.visible&&near(coin.x,coin.z,1.75)){
+       if(coin.group.visible&&near(coin.x,coin.z,.82)){
          coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();beep([988,1318],"triangle");
          banner("Golden coin collected!","You collected a coin · "+state.coins+" total.");
        }
@@ -713,7 +724,7 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!companionKey||!state.playing;keyBadge.classList.toggle("blue-key",!!companionKey&&companionKey.userData.keyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=companionKey?(companionKey.userData.keyKind==="chest"?"FIRST KEY":"ROYAL KEY"):"";}
+  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!companionKey||!state.playing;keyBadge.classList.toggle("blue-key",!!companionKey&&companionKey.userData.keyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=companionKey?(companionKey.userData.keyKind==="chest"?"FIRST KEY · WITH YOU":"ROYAL KEY · WITH YOU"):"";}
    $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Key offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} Golden key`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
