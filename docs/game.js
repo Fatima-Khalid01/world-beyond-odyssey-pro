@@ -119,7 +119,7 @@ function beam(x, z, c, h = 9) {
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
 const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [];
-let companionKey = null;
+let carriedKeyKind = null;
 const rewardCoinGeometry = new THREE.CylinderGeometry(.15,.15,.05,12);
 const rewardCoinMaterial = new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.86,roughness:.23,emissive:0x5b3207,emissiveIntensity:.22});
 const pathTileGeometry=new THREE.BoxGeometry(3.6,0.12,1.6);
@@ -519,8 +519,8 @@ function createCompanionKey(x,y,z,kind="gold"){
 }
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
-  const mesh=companionKey||createCompanionKey(cam.x,cam.y,cam.z);
-  companionKey=null;
+  // The first key exists only for this lock animation; it never follows the player.
+  const mesh=createCompanionKey(cam.x,cam.y,cam.z,"chest");
   const start=mesh.position.clone();
   const target=new THREE.Vector3(chest.x,chest.model.position.y+.72,chest.z+.76);
   chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980});
@@ -528,9 +528,9 @@ function launchKeyToChest(index){
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
-  const hasCompanion=!!companionKey;
-  const mesh=hasCompanion?companionKey:makeRoyalKey();companionKey=null;
-  const start=hasCompanion?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
+  const hasCarriedKey=carriedKeyKind==="gold";
+  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;
+  const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
   mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
   gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
   state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","Your floating golden key glides into the ancient lock…");beep([523,659,784,988]);
@@ -657,8 +657,7 @@ function answerTrial(choice){
   if(stage==="key"){
     keyCollecting.set(index,performance.now());
     state.firstKeys.add(index);
-    const item=keyItems[index];
-    companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z,"chest");
+    carriedKeyKind="chest";
     banner("First key found!","Your blue key is floating beside you. Take it to the treasure chest.");
     beep([659,784,988,1318,1568]);
   }
@@ -676,7 +675,7 @@ function answerTrial(choice){
       chest.rewardSolved=true;chest.rewardPrompted=false;chest.insideKey.visible=false;state.keys.add(index);
       const openedAt=performance.now();
       chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
-      companionKey=createCompanionKey(chest.x,chest.model.position.y+1.35,chest.z);
+      carriedKeyKind="gold";
       banner("The treasure is yours!","Three golden coins and a royal key! Your new key will float beside you to the gate.");
       beep([659,784,988,1175,1318,1568,1760]);
     }
@@ -744,7 +743,7 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
-  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!companionKey||!state.playing;keyBadge.classList.toggle("blue-key",!!companionKey&&companionKey.userData.keyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=companionKey?(companionKey.userData.keyKind==="chest"?"FIRST KEY · WITH YOU":"ROYAL KEY · WITH YOU"):"";}
+  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!carriedKeyKind||!state.playing;keyBadge.classList.toggle("blue-key",carriedKeyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=carriedKeyKind==="chest"?"FIRST KEY READY":carriedKeyKind==="gold"?"ROYAL KEY READY":"";}
    $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Key offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} Golden key`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
@@ -852,7 +851,7 @@ function start() {
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
   });
   chestKeyAnimations.length=0;
-  if(companionKey){scene.remove(companionKey);companionKey=null;}
+  carriedKeyKind=null;
   // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
   if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
@@ -962,8 +961,7 @@ view.addEventListener("pointermove", e => {
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
 let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,frameTimeAverage=16.7;
-let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,0.72);
-const companionFollowTarget=new THREE.Vector3();
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1);
 renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
@@ -984,7 +982,7 @@ function frame(t) {
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
   if(t-lastResolutionCheck>1400){
     lastResolutionCheck=t;
-    const nextScale=frameTimeAverage>24?Math.max(0.52,renderScale-0.08):frameTimeAverage<17?Math.min(Math.min(devicePixelRatio||1,0.84),renderScale+0.04):renderScale;
+    const nextScale=frameTimeAverage>25?Math.max(0.95,renderScale-0.02):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1),renderScale+0.02):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
@@ -1002,13 +1000,6 @@ function frame(t) {
     }
   }
   treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
-  if(companionKey&&state.playing){
-    const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
-    companionFollowTarget.set(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
-    companionKey.position.lerp(companionFollowTarget,Math.min(1,dt*7));
-    companionKey.rotation.y=t/760;companionKey.rotation.z=Math.sin(t/620)*.09;
-    const halo=companionKey.children.find(o=>o.geometry?.type==="TorusGeometry");if(halo)halo.rotation.z=-t/950;
-  }
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
