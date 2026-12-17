@@ -232,7 +232,24 @@ function buildIsland(i) {
   const chestX=-side*6.4, chestZ=z+10.2;
   const chestGroup=new THREE.Group();chestGroup.visible=false;chestGroup.userData.sharedTreasure=true;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
   add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
-  const chestModel=place("chest_gold",chestX,.16,chestZ,1.38,0,chestGroup);
+  // Lightweight custom treasure chest: fixed base + a real hinged lid.
+  const chestModel=new THREE.Group();chestModel.position.set(chestX,.16,chestZ);chestGroup.add(chestModel);
+  const wood=new THREE.MeshStandardMaterial({color:0x70402d,roughness:.62,metalness:.12});
+  const woodLight=new THREE.MeshStandardMaterial({color:0x986044,roughness:.58,metalness:.12});
+  const goldTrim=new THREE.MeshStandardMaterial({color:0xe6b95f,metalness:.86,roughness:.22,emissive:0x3d2407,emissiveIntensity:.22});
+  const darkIron=new THREE.MeshStandardMaterial({color:0x29313a,metalness:.82,roughness:.3});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(1.62,.76,1.12),wood);base.position.y=.43;chestModel.add(base);
+  const frontPanel=new THREE.Mesh(new THREE.BoxGeometry(1.34,.48,.045),woodLight);frontPanel.position.set(0,.44,.585);chestModel.add(frontPanel);
+  for(const x of [-.77,.77]){const band=new THREE.Mesh(new THREE.BoxGeometry(.095,.83,1.17),goldTrim);band.position.set(x,.43,0);chestModel.add(band);}
+  for(const y of [.12,.78]){const band=new THREE.Mesh(new THREE.BoxGeometry(1.65,.065,1.16),goldTrim);band.position.y=y;chestModel.add(band);}
+  const lockPlate=new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.065),goldTrim);lockPlate.position.set(0,.52,.62);chestModel.add(lockPlate);
+  const lockGem=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshStandardMaterial({color:0x69eaff,metalness:.6,roughness:.18,emissive:0x08758d,emissiveIntensity:.8}));lockGem.position.set(0,.55,.67);chestModel.add(lockGem);
+  const lidPivot=new THREE.Group();lidPivot.position.set(0,.79,-.51);chestModel.add(lidPivot);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.68,.42,1.16),wood);lid.position.set(0,.16,.56);lidPivot.add(lid);
+  const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
+  for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
+  const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
+  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.58,.02);insideKey.rotation.z=Math.PI/2;chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
   const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);
@@ -245,7 +262,7 @@ function buildIsland(i) {
     const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
-  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,lidPivot,insideKey,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -473,7 +490,7 @@ function makeRoyalKey(kind="gold"){
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
-  const key=makeRoyalKey(kind);key.scale.setScalar(chestKey?.54:.64);
+  const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.54:.64);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:chestKey?0x68f3ff:0xffd66b,transparent:true,opacity:.78}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xb5fbff:0xfff0a6,transparent:true,opacity:.9}));
@@ -696,6 +713,7 @@ function hud() {
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
+  const keyBadge=$("companionKeyHud");if(keyBadge){keyBadge.hidden=!companionKey||!state.playing;keyBadge.classList.toggle("blue-key",!!companionKey&&companionKey.userData.keyKind==="chest");keyBadge.querySelector(".key-hud-label").textContent=companionKey?(companionKey.userData.keyKind==="chest"?"FIRST KEY":"ROYAL KEY"):"";}
    $("key").textContent = state.solved >= N ? "" : state.offering ? "✨ Key offered" : `${state.keys.has(state.solved)?"🔑":"🔒"} Golden key`;
   [...$("dots").children].forEach((d, i) => d.style.background =
     i < state.solved ? "#"+color(CHAMBERS[i].color).getHexString() : "#ffffff30");
@@ -798,8 +816,8 @@ function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
     chest.group.visible=!state.learning;
-    chest.opened=false;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
-    chest.model.rotation.set(0,0,0);chest.halo.material.opacity=.52;chest.light.intensity=.85;
+    chest.opened=false;chest.opening=false;chest.openProgress=0;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
+    chest.model.rotation.set(0,0,0);chest.lidPivot.rotation.set(0,0,0);chest.insideKey.visible=true;chest.halo.material.opacity=.52;chest.light.intensity=.85;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
   });
   chestKeyAnimations.length=0;
@@ -938,7 +956,7 @@ function frame(t) {
       chestKeyAnimations.splice(ci,1);banner("The chest lock clicks open!","Watch the treasure chest open…");beep([784,988,1175,1568]);
     }
   }
-  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1050),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.model.rotation.x=-.22-.42*ease;chest.model.rotation.y=.08+Math.sin(p*Math.PI)*.035;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","Inside are golden coins and a royal key. Solve the next Python code riddle to claim them.");beep([784,988,1175,1568,1760]);}}});
+  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1050),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
   if(companionKey&&state.playing){
     const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
     const follow=new THREE.Vector3(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
@@ -962,7 +980,7 @@ function frame(t) {
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
    keyItems.forEach((k, i) => {
      const started=keyCollecting.get(i),fading=started!==undefined;
-     const alreadyCollected=state.language==="python"?state.firstKeys.has(i):state.keys.has(i);
+     const alreadyCollected=state.firstKeys.has(i);
      const active=!state.learning && i===state.solved && (!alreadyCollected||fading);
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
      k.key.rotation.y=t/500;
