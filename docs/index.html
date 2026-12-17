@@ -204,7 +204,6 @@
 @media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
 @media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
 </style>
-  <link rel="stylesheet" href="academy.css?v=20261217-academy-v3">
 </head>
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
@@ -282,7 +281,38 @@
 
 <script src="chambers.js"></script>
 <script type="module" src="game.js?v=20261217-closed-padlocks"></script>
-<script type="module" src="academy.js?v=20261217-academy-v3"></script>
+<script type="module">
+  let academyModule = null, academyCssPromise = null;
+  async function openLearningAcademy(language) {
+    const buttons = [document.getElementById("goStart"), document.getElementById("pythonStart")];
+    buttons.forEach(button => { if(button) button.disabled = true; });
+    const notice = document.getElementById("startMsg");
+    try {
+      if (!academyCssPromise) {
+        academyCssPromise = new Promise(resolve => {
+          const link = document.createElement("link");
+          link.id = "academyStylesV3";
+          link.rel = "stylesheet";
+          link.href = "academy.css?v=20261217-academy-v3";
+          link.onload = resolve;
+          link.onerror = resolve;
+          document.head.appendChild(link);
+        });
+      }
+      await academyCssPromise;
+      if (!academyModule) academyModule = import("./academy.js?v=20261217-academy-v3");
+      await academyModule;
+      window.openOdysseyLearningAcademy(language);
+    } catch (error) {
+      if (notice) { notice.hidden = false; notice.textContent = "Academy could not open: " + error.message; }
+      console.error("Academy loading failed:", error);
+    } finally {
+      buttons.forEach(button => { if(button) button.disabled = false; });
+    }
+  }
+  document.getElementById("goStart").addEventListener("click", () => openLearningAcademy("go"));
+  document.getElementById("pythonStart").addEventListener("click", () => openLearningAcademy("python"));
+</script>
 <script>
 document.getElementById("perfToggle").addEventListener("click",()=>{
   const panel=document.getElementById("performancePanel");
