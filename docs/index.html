@@ -300,7 +300,7 @@
         });
       }
       await academyCssPromise;
-      if (!academyModule) academyModule = import("./academy.js?v=20261217-academy-v3");
+      if (!academyModule) academyModule = import("./academy.js?v=20261217-academy-v3").catch(error => { academyModule = null; throw error; });
       await academyModule;
       window.openOdysseyLearningAcademy(language);
     } catch (error) {
