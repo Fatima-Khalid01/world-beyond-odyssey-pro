@@ -182,6 +182,7 @@
   const leave=()=>{root.hidden=true;start.hidden=false;};
 
   function renderMap(){
+    start.hidden=true;
     const units=c().units, finished=state.done[lang].length;
     root.hidden=false;
     root.innerHTML='<div class="academy-shell"><header class="academy-top"><div><div class="academy-eyebrow">THE WORLD BEYOND · LEARNING ACADEMY</div><div class="academy-brand">ODYSSEY <span>ACADEMY</span></div></div><button class="academy-exit" id="academyExit">← Back to worlds</button></header>'+
