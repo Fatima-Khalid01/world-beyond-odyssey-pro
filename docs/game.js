@@ -70,9 +70,13 @@ const models = {}, modelBounds = {};
 async function loadModels() {
   const loader = new GLTFLoader();
   const all = [...HEX.map(n => [n, n+".gltf"]), ...DUN.map(n => [n, n+".glb"])];
-  let done = 0;
-  await Promise.all(all.map(async ([name,file])=>{
-    let model;
+  let done = 0, nextAsset = 0;
+  // Limit simultaneous GLTF parsing to avoid startup memory/CPU spikes on integrated GPUs.
+  const workerCount = Math.min(4, all.length);
+  await Promise.all(Array.from({length:workerCount}, async()=>{
+    while(nextAsset < all.length){
+      const [name,file] = all[nextAsset++]; 
+      let model;
     try{model=(await loader.loadAsync("assets/"+file)).scene;}
     catch(err){
       console.warn("Using a lightweight fallback for missing asset:",file,err);
@@ -83,7 +87,8 @@ async function loadModels() {
       if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
     }
     model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-    models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model); $("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
+      models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model); $("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
+    }
   }));
   // Load the optional bat in the background so it cannot block world startup.
   loader.load("https://tevy.dev/models/bat/v1/lod1.glb", bat=>{batTemplate=bat;}, undefined,
@@ -941,17 +946,30 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last=0,lastHud=0,lastFrameDraw=0;
+let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,frameTimeAverage=16.7;
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,0.72);
+const companionFollowTarget=new THREE.Vector3();
+function applyRenderSize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setPixelRatio(renderScale);renderer.setSize(w,h,false);
+  camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+  renderWidth=w;renderHeight=h;
+}
 function frame(t) {
-  if(t-lastFrameDraw<32){requestAnimationFrame(frame);return;}
-  const dt=Math.min(0.05,(t-last)/1000);last=t;lastFrameDraw=t;
+  const rawFrameMs=lastFrameDraw?Math.min(100,t-lastFrameDraw):16.7;
+  lastFrameDraw=t;
+  frameTimeAverage=frameTimeAverage*.92+rawFrameMs*.08;
+  const dt=Math.min(0.05,(t-(last||t-16.7))/1000);last=t;
   move(dt);
   updateWheelWarning();
   if (state.playing) collect(); else cam.yaw = Math.sin(t/5000)*0.2;
-  const w = innerWidth, h = innerHeight, size = renderer.getSize(new THREE.Vector2());
-  if (size.x !== w || size.y !== h) {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 0.72)); renderer.setSize(w, h, false);
-    camera.aspect = w/h; camera.updateProjectionMatrix();
+  const w=innerWidth,h=innerHeight;
+  if(w!==renderWidth||h!==renderHeight)applyRenderSize();
+  // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
+  if(t-lastResolutionCheck>1400){
+    lastResolutionCheck=t;
+    const nextScale=frameTimeAverage>24?Math.max(0.52,renderScale-0.08):frameTimeAverage<17?Math.min(Math.min(devicePixelRatio||1,0.84),renderScale+0.04):renderScale;
+    if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
   camera.rotation.set(cam.pitch, -cam.yaw, 0);
@@ -970,8 +988,8 @@ function frame(t) {
   treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
   if(companionKey&&state.playing){
     const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
-    const follow=new THREE.Vector3(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
-    companionKey.position.lerp(follow,Math.min(1,dt*7));
+    companionFollowTarget.set(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
+    companionKey.position.lerp(companionFollowTarget,Math.min(1,dt*7));
     companionKey.rotation.y=t/760;companionKey.rotation.z=Math.sin(t/620)*.09;
     const halo=companionKey.children.find(o=>o.geometry?.type==="TorusGeometry");if(halo)halo.rotation.z=-t/950;
   }
