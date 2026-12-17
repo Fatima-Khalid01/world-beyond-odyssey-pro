@@ -653,7 +653,7 @@ function answerTrial(choice){
   else if(stage==="boxReward"){
     const chest=treasureChests[index];
     if(chest&&chest.opened&&!chest.rewardSolved){
-      chest.rewardSolved=true;chest.rewardPrompted=false;state.keys.add(index);
+      chest.rewardSolved=true;chest.rewardPrompted=false;chest.insideKey.visible=false;state.keys.add(index);
       const openedAt=performance.now();
       chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
       companionKey=createCompanionKey(chest.x,chest.model.position.y+1.35,chest.z);
@@ -967,7 +967,7 @@ function frame(t) {
       chestKeyAnimations.splice(ci,1);banner("The chest lock clicks open!","Watch the treasure chest open…");beep([784,988,1175,1568]);
     }
   }
-  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1050),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
+  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
   if(companionKey&&state.playing){
     const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
     const follow=new THREE.Vector3(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
