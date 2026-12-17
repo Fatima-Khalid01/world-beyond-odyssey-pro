@@ -12,17 +12,17 @@ const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true,powerPreference:"high-performance"});}
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or graphics driver.";throw error;}
-renderer.shadowMap.enabled = false;
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 600);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 220);
 camera.rotation.order = "YXZ";
 scene.fog = new THREE.Fog(0xd98f9a, 45, 170);
 scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x4a5a3a, 1.5));
 const sun = new THREE.DirectionalLight(0xffd2a8, 2.4);
-sun.castShadow = false;
+sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
 scene.add(sun, sun.target);
@@ -119,6 +119,8 @@ function beam(x, z, c, h = 9) {
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const keyCollecting = new Map();
 const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [], rewardKeyAnimations = [];
+const proximityLights=[];
+function registerProximityLight(light,x,z,radius=24){proximityLights.push({light,x,z,radius});return light;}
 let carriedKeyKind = null;
 const rewardCoinGeometry = new THREE.CylinderGeometry(.15,.15,.05,12);
 const rewardCoinMaterial = new THREE.MeshStandardMaterial({color:0xffd15c,metalness:.86,roughness:.23,emissive:0x5b3207,emissiveIntensity:.22});
@@ -139,7 +141,7 @@ function buildSpikeWheel(z,index){
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.72,16),crimson);hub.rotation.x=Math.PI/2;wheel.add(hub);const axle=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,1.05,12),worn);axle.rotation.x=Math.PI/2;wheel.add(axle);
   for(let n=0;n<20;n++){const angle=n*Math.PI/10,tooth=new THREE.Mesh(new THREE.ConeGeometry(.19,.92,7),worn);tooth.position.set(Math.cos(angle)*1.68,Math.sin(angle)*1.68,0);tooth.rotation.z=angle-Math.PI/2;wheel.add(tooth);const bolt=new THREE.Mesh(new THREE.SphereGeometry(.075,8,6),crimson);bolt.position.set(Math.cos(angle)*1.2,Math.sin(angle)*1.2,.2);wheel.add(bolt);}
   for(let n=0;n<8;n++){const angle=n*Math.PI/4,blade=new THREE.Mesh(new THREE.ConeGeometry(.13,.72,6),iron);blade.position.set(Math.cos(angle)*.76,Math.sin(angle)*.76,.34);blade.rotation.z=angle-Math.PI/2;wheel.add(blade);}
-  wheel.rotation.y=Math.PI/2;rig.position.set(0,1.9,z);const coreLight=new THREE.PointLight(0xd71935,1.25,6);coreLight.position.set(0,0,1.2);rig.add(coreLight);
+  wheel.rotation.y=Math.PI/2;rig.position.set(0,1.9,z);const coreLight=new THREE.PointLight(0xd71935,1.25,6);coreLight.position.set(0,0,1.2);rig.add(coreLight);registerProximityLight(coreLight,0,z,22);
   hazardWheels.push({rig,wheel,z,phase:index*1.7,lastHit:0,chapter:index,cleared:false,warningActive:false});
 }
 function ensureDamageUI(){
@@ -272,7 +274,7 @@ function buildIsland(i) {
   const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.58,.02);insideKey.rotation.z=Math.PI/2;chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
-  const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);
+  const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);registerProximityLight(chestLight,chestX,chestZ,22);
   const rewardCoins=[];
   for(let rewardIndex=0;rewardIndex<3;rewardIndex++){
     const offset=(rewardIndex-1)*.52,coinX=chestX+offset,coinZ=chestZ+1.02;
@@ -331,7 +333,7 @@ function buildHall() {
     for(const side of [-1,1]){
       const bx=x+side*4.05,bz=z,bed=add(new THREE.CylinderGeometry(1.2,1.3,.2,16),grassMat,bx,.015,bz,garden);bed.receiveShadow=true;
       for(let f=0;f<7;f++){const angle=f*Math.PI*2/7+n*.63,radius=.42+(f%3)*.13;flowers.push({x:bx+Math.cos(angle)*radius,y:.72+(f%2)*.06,z:bz+Math.sin(angle)*radius,color:(f+n)%flowerMats.length,scale:.9+(f%3)*.12});}
-      if(n%7===2){place("torch_lit",bx+side*.48,.25,bz,1.45,0,garden);const lamp=new THREE.PointLight(0xffc77f,.75,8);lamp.position.set(bx+side*.48,2,bz);garden.add(lamp);}
+      if(n%7===2){place("torch_lit",bx+side*.48,.25,bz,1.45,0,garden);const lamp=new THREE.PointLight(0xffc77f,.75,8);lamp.position.set(bx+side*.48,2,bz);garden.add(lamp);registerProximityLight(lamp,bx+side*.48,bz,24);}
     }
     if(n%10===5){const fx=x+(n%2?6.5:-6.5),fz=z-1.2;add(new THREE.CylinderGeometry(1.05,1.2,.42,20),new THREE.MeshStandardMaterial({color:0xa99a82,roughness:.55}),fx,.22,fz,garden);add(new THREE.CylinderGeometry(.82,.82,.08,20),new THREE.MeshStandardMaterial({color:0x78b8bd,metalness:.32,roughness:.2}),fx,.47,fz,garden);add(new THREE.CylinderGeometry(.045,.075,.85,8),new THREE.MeshBasicMaterial({color:0xe2f7f1,transparent:true,opacity:.42}),fx,.91,fz,garden);}
   }
@@ -344,12 +346,12 @@ function buildHall() {
   // One outdoor treasure chest at the end of the flower-lined path.
   add(new THREE.CylinderGeometry(6.5,7,.62,12),new THREE.MeshStandardMaterial({color:0xd8c7a5,roughness:.55}),0,.25,END-40,garden);
   add(new THREE.CylinderGeometry(6.1,6.1,.09,12),new THREE.MeshStandardMaterial({color:0xc59a54,metalness:.55,roughness:.32}),0,.62,END-40,garden);
-  place("chest_gold",0,.68,END-40,3);treasureGlow=new THREE.PointLight(0xffd76a,3.6,32);treasureGlow.position.set(0,4.5,END-40);scene.add(treasureGlow);beam(0,END-40,0xffd76a,12);
+  place("chest_gold",0,.68,END-40,3);treasureGlow=new THREE.PointLight(0xffd76a,3.6,32);treasureGlow.position.set(0,4.5,END-40);scene.add(treasureGlow);registerProximityLight(treasureGlow,0,END-40,42);beam(0,END-40,0xffd76a,12);
   const skyRealm=new THREE.Group();scene.add(skyRealm);
   const skyRock=new THREE.Mesh(new THREE.ConeGeometry(9.5,8,9),new THREE.MeshStandardMaterial({color:0x554d4d,roughness:1}));skyRock.position.set(28,3.2,END-38);skyRock.rotation.x=Math.PI;skyRealm.add(skyRock);
   const skyTop=new THREE.Mesh(new THREE.CylinderGeometry(9.2,9.5,1.15,12),new THREE.MeshStandardMaterial({color:0x647a55,roughness:1}));skyTop.position.set(28,7.2,END-38);skyRealm.add(skyTop);
   const skyStone=new THREE.Mesh(new THREE.CylinderGeometry(7.6,7.6,.18,12),new THREE.MeshStandardMaterial({color:0xcbbd9e,roughness:.7}));skyStone.position.set(28,7.86,END-38);skyRealm.add(skyStone);
-  for(let n=0;n<8;n++){const angle=n*Math.PI/4,x=28+Math.cos(angle)*6.2,z=END-38+Math.sin(angle)*6.2,pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3.1,8),new THREE.MeshStandardMaterial({color:0xd0b98a,metalness:.25,roughness:.5}));pillar.position.set(x,9.35,z);skyRealm.add(pillar);const flame=new THREE.PointLight(0xffc477,.7,8);flame.position.set(x,11,z);skyRealm.add(flame);}
+  for(let n=0;n<8;n++){const angle=n*Math.PI/4,x=28+Math.cos(angle)*6.2,z=END-38+Math.sin(angle)*6.2,pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.48,3.1,8),new THREE.MeshStandardMaterial({color:0xd0b98a,metalness:.25,roughness:.5}));pillar.position.set(x,9.35,z);skyRealm.add(pillar);const flame=new THREE.PointLight(0xffc477,.7,8);flame.position.set(x,11,z);skyRealm.add(flame);registerProximityLight(flame,x,z,30);}
   const skyCore=new THREE.Mesh(new THREE.OctahedronGeometry(1.8,1),new THREE.MeshStandardMaterial({color:0xffd477,emissive:0x9b531b,emissiveIntensity:1.3,metalness:.5,roughness:.2}));skyCore.position.set(28,11.2,END-38);skyRealm.add(skyCore);
 }
 
@@ -737,6 +739,24 @@ function showRelicRiddle(kind,index){showTrial(kind,index);}
 function answerRelic(choice){answerTrial(choice);}
 $("relicClose").onclick=()=>{if(pendingTrial?.stage==="boxReward"){const chest=treasureChests[pendingTrial.index];if(chest)chest.rewardPrompted=false;}pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
 
+function collectCoinPickups(){
+  if(!state.playing||state.open||state.learning)return;
+  // Match Castle Pro's 1.1-unit near-touch pickup range.
+  treasureChestCoins.forEach(coin=>{
+    if(coin.group.visible&&near(coin.x,coin.z,1.1)){
+      coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();
+      beep([988,1318],"triangle");
+      banner("Golden coin collected!","You collected a coin · "+state.coins+" total.");
+    }
+  });
+  coins.forEach(coin=>{
+    if(coin.m.visible&&near(coin.x,coin.z,1.1)){
+      coin.m.visible=false;state.coins++;$("coins").textContent=state.coins;
+      beep([988,1318],"triangle");
+    }
+  });
+}
+
 function collect() {
   if(state.open)return;
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner("A new lesson awaits",LEARNING_PATH[state.language || "python"][s.index].label+" · Your lesson is ready.");openPuzzle();}});
@@ -756,18 +776,6 @@ function collect() {
      const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&chestFrontReady(item));
      if(rewardChest){rewardChest.rewardPrompted=true;showRelicRiddle("boxReward",rewardChest.index);return;}
    }
-   // Five coins from each solved chest can be collected one at a time.
-   if(!state.learning){
-     treasureChestCoins.forEach(coin=>{
-       if(coin.group.visible&&near(coin.x,coin.z,1.2)){
-         coin.group.visible=false;state.coins++;$("coins").textContent=state.coins;saveLocalProgress();beep([988,1318],"triangle");
-         banner("Golden coin collected!","You collected a coin · "+state.coins+" total.");
-       }
-     });
-   }
-  if (!state.learning) coins.forEach(c => {
-    if (c.m.visible && near(c.x, c.z, 3.6)) { c.m.visible = false; state.coins++; $("coins").textContent=state.coins; beep([988,1318], "triangle"); }
-  });
   const island = Math.floor(-(cam.z-0)/GAP);
   if (island >= 0 && island < N && !state.seen.has(island)) {
     state.seen.add(island);
@@ -1007,8 +1015,8 @@ view.addEventListener("pointermove", e => {
 
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
-let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,frameTimeAverage=16.7;
-let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1);
+let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,lastLightCull=0,frameTimeAverage=16.7;
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1.25);
 renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
@@ -1022,6 +1030,14 @@ function frame(t) {
   frameTimeAverage=frameTimeAverage*.92+rawFrameMs*.08;
   const dt=Math.min(0.05,(t-(last||t-16.7))/1000);last=t;
   move(dt);
+  if(state.playing)collectCoinPickups();
+  if(t-lastLightCull>220){
+    lastLightCull=t;
+    proximityLights.forEach(({light,x,z,radius})=>{
+      const dx=cam.x-x,dz=cam.z-z;
+      light.visible=dx*dx+dz*dz<radius*radius;
+    });
+  }
   updateWheelWarning();
   if(state.playing&&t-lastInteractionCheck>=90){collect();lastInteractionCheck=t;}else if(!state.playing)cam.yaw=Math.sin(t/5000)*0.2;
   const w=innerWidth,h=innerHeight;
@@ -1029,7 +1045,7 @@ function frame(t) {
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
   if(t-lastResolutionCheck>1400){
     lastResolutionCheck=t;
-    const nextScale=frameTimeAverage>25?Math.max(0.95,renderScale-0.02):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1),renderScale+0.02):renderScale;
+    const nextScale=frameTimeAverage>25?Math.max(1,renderScale-0.05):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1.25),renderScale+0.025):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
