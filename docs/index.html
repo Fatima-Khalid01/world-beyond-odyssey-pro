@@ -14,6 +14,12 @@
  #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
  #hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:calc(100vw - 24px);font-size:13px}
  #hud #dots{margin:0}
+ #companionKeyHud{position:fixed;top:16px;right:18px;z-index:16;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #f5d27a99;border-radius:16px;background:linear-gradient(135deg,#21152ddd,#70451ddd);box-shadow:0 0 22px #ffc65a66,inset 0 0 14px #ffe3a522;color:#ffe9b4;font:700 13px/1.2 system-ui;letter-spacing:.12em;pointer-events:none;animation:keyBadgeFloat 2.2s ease-in-out infinite}
+ #companionKeyHud .key-hud-icon{font-size:27px;line-height:1;text-shadow:0 0 12px #ffe18a}
+ #companionKeyHud.blue-key{border-color:#71efffcc;background:linear-gradient(135deg,#092b3ddd,#075b70dd);box-shadow:0 0 24px #55eaff88,inset 0 0 14px #b5fbff22;color:#c7faff}
+ #companionKeyHud.blue-key .key-hud-icon{text-shadow:0 0 13px #69efff}
+ @keyframes keyBadgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+ @media(max-width:600px){#companionKeyHud{top:66px;right:10px;padding:8px 11px;font-size:11px}#companionKeyHud .key-hud-icon{font-size:23px}}
  #hud button{margin:0;padding:7px 12px;font-size:12px;background:#ffffff12}
  #hud button:hover{background:#ffffff25}
  #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600}
@@ -194,6 +200,7 @@
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
 <div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="exitGame">Exit to worlds</button> </div>
+<div id="companionKeyHud" hidden aria-live="polite"><span class="key-hud-icon">⚿</span><span class="key-hud-label"></span></div>
 <div id="banner"></div>
 
 <div id="tip" aria-live="polite"></div>
