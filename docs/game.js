@@ -604,15 +604,36 @@ function answerTrial(choice){
  if(!pendingTrial)return;
  const {stage,index,batRef}=pendingTrial;
  if(choice!==0){$("relicFeedback").textContent="Uh-oh! Not quite — try again.";wrongSound();return;}
-  if(stage==="key"){state.keys.add(index);keyCollecting.set(index,performance.now());banner("Golden key collected!","The key is yours. Return to the ancient gate to unlock it.");beep([659,784,988,1318,1568]);}
+  if(stage==="key"){
+    keyCollecting.set(index,performance.now());
+    if(state.language==="python"){
+      state.firstKeys.add(index);
+      const item=keyItems[index];
+      companionKey=createCompanionKey(item?item.x:cam.x,item?item.baseY+1.15:cam.y,item?item.z:cam.z);
+      banner("First golden key found!","Your key is floating beside you. Take it to the small treasure chest.");
+    }else{
+      state.keys.add(index);
+      banner("Golden key collected!","Return to the gate and submit your key.");
+    }
+    beep([659,784,988,1318,1568]);
+  }
   else if(stage==="box"){
     const chest=treasureChests[index];
-    if(chest&&!chest.opened){
-      chest.opened=true;chest.light.intensity=4.8;chest.halo.material.opacity=1;
+    if(chest&&!chest.opened&&!chest.unlocking){
+      chest.unlocking=true;launchKeyToChest(index);
+      banner("The first key is turning!","Your golden key is unlocking the treasure chest…");
+      $("relicRiddle").hidden=true;pendingTrial=null;state.open=false;return;
+    }
+  }
+  else if(stage==="boxReward"){
+    const chest=treasureChests[index];
+    if(chest&&chest.opened&&!chest.rewardSolved){
+      chest.rewardSolved=true;state.keys.add(index);
       const openedAt=performance.now();
-      chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.08;coin.popStarted=openedAt;});
-      banner("Treasure chest opened!","Five golden coins burst out. Walk through them to collect your reward.");
-      beep([659,784,988,1318,1568,1760]);
+      chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
+      companionKey=createCompanionKey(chest.x,chest.model.position.y+1.35,chest.z);
+      banner("The treasure is yours!","Three golden coins and a royal key! Your new key will float beside you to the gate.");
+      beep([659,784,988,1175,1318,1568,1760]);
     }
   }
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
@@ -625,7 +646,7 @@ function answerTrial(choice){
 
 function showRelicRiddle(kind,index){showTrial(kind,index);}
 function answerRelic(choice){answerTrial(choice);}
-$("relicClose").onclick=()=>{pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
+$("relicClose").onclick=()=>{if(pendingTrial?.stage==="boxReward"){const chest=treasureChests[pendingTrial.index];if(chest)chest.rewardPrompted=false;}pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
 
 function collect() {
   if(state.open)return;
