@@ -230,7 +230,7 @@ function buildIsland(i) {
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
   const chestX=-side*6.4, chestZ=z+10.2;
-  const chestGroup=new THREE.Group();chestGroup.visible=false;chestGroup.userData.sharedTreasure=true;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);goRealmDecor.push(chestGroup);
+  const chestGroup=new THREE.Group();chestGroup.visible=false;chestGroup.userData.sharedTreasure=true;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
   add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
   const chestModel=place("chest_gold",chestX,.16,chestZ,1.38,0,chestGroup);
   const chestBaseY=chestModel.position.y;
