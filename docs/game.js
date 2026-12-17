@@ -231,17 +231,17 @@ function buildIsland(i) {
   // Python-only treasure chest, reusing the final hall gold chest model.
   const chestX=-side*6.4, chestZ=z+13;
   const chestGroup=new THREE.Group();chestGroup.visible=false;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
-  add(new THREE.CylinderGeometry(.92,1.02,.2,14),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.1,chestZ,chestGroup);
-  const chestModel=place("chest_gold",chestX,.2,chestZ,1.78,0,chestGroup);
+  add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
+  const chestModel=place("chest_gold",chestX,.16,chestZ,1.38,0,chestGroup);
   const chestBaseY=chestModel.position.y;
-  const chestHalo=add(new THREE.TorusGeometry(1.18,.035,6,20),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.06,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
+  const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
   const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);
   const rewardCoins=[];
   for(let rewardIndex=0;rewardIndex<3;rewardIndex++){
     const offset=(rewardIndex-1)*.52,coinX=chestX+offset,coinZ=chestZ+1.02;
     const coinGroup=new THREE.Group();coinGroup.visible=false;coinGroup.position.set(coinX,1.12,coinZ);chestGroup.add(coinGroup);
-    const coinMesh=new THREE.Mesh(rewardCoinGeometry,rewardCoinMaterial);coinMesh.rotation.x=Math.PI/2;coinGroup.add(coinMesh);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.145,.018,5,16),rewardCoinMaterial);rim.position.z=.028;coinGroup.add(rim);
+    const coinMesh=new THREE.Mesh(rewardCoinGeometry,rewardCoinMaterial);coinMesh.scale.setScalar(.82);coinMesh.rotation.x=Math.PI/2;coinGroup.add(coinMesh);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.12,.014,5,14),rewardCoinMaterial);rim.position.z=.028;coinGroup.add(rim);
     const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
@@ -471,7 +471,7 @@ function makeRoyalKey(){
  const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
 }
 function createCompanionKey(x,y,z){
-  const key=makeRoyalKey();key.scale.setScalar(.78);
+  const key=makeRoyalKey();key.scale.setScalar(.64);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:0xffd66b,transparent:true,opacity:.78}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:0xfff0a6,transparent:true,opacity:.9}));
@@ -628,7 +628,7 @@ function answerTrial(choice){
   else if(stage==="boxReward"){
     const chest=treasureChests[index];
     if(chest&&chest.opened&&!chest.rewardSolved){
-      chest.rewardSolved=true;state.keys.add(index);
+      chest.rewardSolved=true;chest.rewardPrompted=false;state.keys.add(index);
       const openedAt=performance.now();
       chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
       companionKey=createCompanionKey(chest.x,chest.model.position.y+1.35,chest.z);
@@ -653,14 +653,16 @@ function collect() {
   learningScrolls.forEach(s=>{if(state.learning && !s.found && near(s.x,s.z,2.4)){s.found=true;s.group.visible=false;state.learned.add(s.index);beep([523,659,784,1047]);banner("A new lesson awaits",LEARNING_PATH[state.language || "python"][s.index].label+" · Your lesson is ready.");openPuzzle();}});
   if (!state.learning && state.solved<N) {
      const i=state.solved,k=keyItems[i];
-     if(!state.keys.has(i)&&k&&near(k.x,k.z,2.3))showRelicRiddle("key",i);
+     if(!state.keys.has(i)&&!state.firstKeys.has(i)&&k&&near(k.x,k.z,2.3))showRelicRiddle("key",i);
      if(state.keys.has(i)&&nearGate()&&state.gatePanelChapter!==i)showGatePanel();
      if(!nearGate()&&state.gatePanelChapter===i&&$("gatePanel").hidden)state.gatePanelChapter=-1;
   }
    // Python chapter treasure chests open only after their coding riddle is solved.
    if(!state.learning&&state.language==="python"&&!state.open){
-     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&near(item.x,item.z,2.35));
+     const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&state.firstKeys.has(item.index)&&near(item.x,item.z,2.35));
      if(chest){showRelicRiddle("box",chest.index);return;}
+     const rewardChest=treasureChests.find(item=>item.group.visible&&item.opened&&!item.rewardSolved&&!item.rewardPrompted&&near(item.x,item.z,2.35));
+     if(rewardChest){rewardChest.rewardPrompted=true;showRelicRiddle("boxReward",rewardChest.index);return;}
    }
    // Five coins from each solved chest can be collected one at a time.
    if(!state.learning&&state.language==="python"){
@@ -794,7 +796,14 @@ function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringif
 function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
-  treasureChests.forEach(chest=>{chest.group.visible=state.language==="python"&&!state.learning;});
+  treasureChests.forEach(chest=>{
+    chest.group.visible=state.language==="python"&&!state.learning;
+    chest.opened=false;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;
+    chest.model.rotation.set(0,0,0);chest.halo.material.opacity=.52;chest.light.intensity=.85;
+    chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
+  });
+  chestKeyAnimations.length=0;
+  if(companionKey){scene.remove(companionKey);companionKey=null;}
   // Every remaining gate, including Gate 3 in Adventurous mode, must show its lock.
   if(!state.learning)gateLocks.forEach((lock,index)=>{if(lock)lock.visible=index>=state.solved;});
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
@@ -849,7 +858,7 @@ function startChallenge(language,level){
   flyingBats.forEach((bat,i)=>{bat.active=level==="adventurous";bat.group.visible=level==="adventurous";});
 
   setRealm(language);state.learning=false;state.challenge=true;state.challengeLevel=level;state.health=3;
-  state.solved=0;state.coins=0;state.keys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;restoreLocalProgress(language,"challenge",level);
+  state.solved=0;state.coins=0;state.keys.clear();state.firstKeys.clear();state.codeKeys.clear();state.submitted.clear();state.seen.clear();state.won=false;state.wallTrialDone=false;restoreLocalProgress(language,"challenge",level);
   state.address="challenge-"+language+"-"+level;state.save=false;cam.x=0;cam.z=6;
   $("difficulty").hidden=true;start();
   banner(level==="beginner"?"Beginner challenge":"Adventurous challenge",
@@ -920,6 +929,23 @@ function frame(t) {
   sky.position.copy(camera.position); stars.position.set(cam.x, 0, cam.z);
   moon.position.set(cam.x-110, 110, cam.z-300);
   sun.position.set(cam.x-18, 30, cam.z+6); sun.target.position.set(cam.x, 0, cam.z-10);
+  for(let ci=chestKeyAnimations.length-1;ci>=0;ci--){
+    const anim=chestKeyAnimations[ci],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
+    anim.mesh.position.lerpVectors(anim.start,anim.target,eased);
+    anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
+    if(p>=1){
+      scene.remove(anim.mesh);anim.chest.opened=true;anim.chest.unlocking=false;
+      anim.chest.model.rotation.x=-.08;anim.chest.halo.material.opacity=.9;anim.chest.light.intensity=1.8;
+      chestKeyAnimations.splice(ci,1);banner("Treasure chest unlocked!","One more Python riddle will release the coins and your next golden key.");beep([784,988,1175,1568]);
+    }
+  }
+  if(companionKey&&state.playing){
+    const rightX=Math.cos(cam.yaw),rightZ=Math.sin(cam.yaw),forwardX=Math.sin(cam.yaw),forwardZ=-Math.cos(cam.yaw);
+    const follow=new THREE.Vector3(cam.x+rightX*.92+forwardX*.28,cam.y-.48+Math.sin(t/390)*.12,cam.z+rightZ*.92+forwardZ*.28);
+    companionKey.position.lerp(follow,Math.min(1,dt*7));
+    companionKey.rotation.y=t/760;companionKey.rotation.z=Math.sin(t/620)*.09;
+    const halo=companionKey.children.find(o=>o.geometry?.type==="TorusGeometry");if(halo)halo.rotation.z=-t/950;
+  }
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
@@ -936,7 +962,8 @@ function frame(t) {
   if(palaceBlocker>=0) solids[palaceBlocker][0]=palaceDoorProgress>.86?1000:0;
    keyItems.forEach((k, i) => {
      const started=keyCollecting.get(i),fading=started!==undefined;
-     const active=!state.learning && i===state.solved && (!state.keys.has(i)||fading);
+     const alreadyCollected=state.language==="python"?state.firstKeys.has(i):state.keys.has(i);
+     const active=!state.learning && i===state.solved && (!alreadyCollected||fading);
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
      k.key.rotation.y=t/500;
      if(fading){
