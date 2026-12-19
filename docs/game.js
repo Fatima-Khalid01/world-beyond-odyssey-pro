@@ -39,8 +39,6 @@ function add(geo, mat, x, y, z, parent = scene) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m;
 }
 const matte = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.84 });
-const glow = c => new THREE.MeshBasicMaterial({ color: c });
-
 // Gently refine imported model materials without replacing or rebuilding any geometry.
 function polishModelMaterials(root, modelName) {
   root.traverse(mesh => {
