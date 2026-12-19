@@ -16,12 +16,18 @@ try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true,powerPrefe
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or graphics driver.";throw error;}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 220);
 camera.rotation.order = "YXZ";
-scene.fog = new THREE.Fog(0xd98f9a, 45, 170);
-scene.add(new THREE.HemisphereLight(0xb9c4ff, 0x4a5a3a, 1.5));
-const sun = new THREE.DirectionalLight(0xffd2a8, 2.4);
+scene.fog = new THREE.Fog(0x183b35, 48, 168);
+scene.add(new THREE.HemisphereLight(0xd5e8d7, 0x263c32, 1.18));
+const fillLight = new THREE.DirectionalLight(0x9bcfc1, 0.42);
+fillLight.position.set(18, 16, -24);
+scene.add(fillLight);
+const sun = new THREE.DirectionalLight(0xffdfaa, 2.15);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
@@ -32,7 +38,36 @@ const color = c => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpa
 function add(geo, mat, x, y, z, parent = scene) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m;
 }
-const matte = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.95, flatShading: true });
+const matte = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.84 });
+const glow = c => new THREE.MeshBasicMaterial({ color: c });
+
+// Gently refine imported model materials without replacing or rebuilding any geometry.
+function polishModelMaterials(root, modelName) {
+  root.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.material) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (!material.isMeshStandardMaterial && !material.isMeshPhysicalMaterial) continue;
+      const label = (modelName + " " + mesh.name + " " + material.name).toLowerCase();
+      if (/gold|brass|coin|key|metal|trim|iron/.test(label)) {
+        material.metalness = Math.max(material.metalness || 0, /gold|brass|coin|key/.test(label) ? 0.78 : 0.62);
+        material.roughness = Math.min(Math.max(material.roughness || 0.3, 0.2), 0.34);
+      } else if (/wood|chest|barrel|crate|door/.test(label)) {
+        material.metalness = Math.min(material.metalness || 0, 0.16);
+        material.roughness = Math.min(0.78, Math.max(0.48, material.roughness || 0.62));
+      } else if (/stone|rock|wall|castle|tower|pillar/.test(label)) {
+        material.metalness = Math.min(material.metalness || 0, 0.12);
+        material.roughness = Math.max(material.roughness || 0, 0.72);
+      } else if (/tree|leaf|grass|bush|plant/.test(label)) {
+        material.metalness = 0;
+        material.roughness = Math.max(material.roughness || 0, 0.78);
+      } else {
+        material.roughness = Math.min(0.88, Math.max(0.34, material.roughness || 0.68));
+      }
+      material.envMapIntensity = 1.05;
+    }
+  });
+}
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 
 // Sky dome that follows the player.
@@ -40,9 +75,9 @@ const sky = add(new THREE.SphereGeometry(205, 32, 16), new THREE.ShaderMaterial(
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
   fragmentShader: `varying vec3 d; void main(){ float h = max(normalize(d).y, 0.0);
-    vec3 c = mix(vec3(0.93,0.48,0.62), vec3(0.38,0.63,0.88), smoothstep(0.0,0.36,h));
-    c = mix(c, vec3(0.25,0.20,0.57), smoothstep(0.34,0.78,h));
-    c = mix(c, vec3(0.035,0.075,0.21), smoothstep(0.78,1.0,h)); gl_FragColor = vec4(c,1.0); }`
+    vec3 c = mix(vec3(0.08,0.25,0.22), vec3(0.34,0.55,0.43), smoothstep(0.0,0.36,h));
+    c = mix(c, vec3(0.48,0.43,0.29), smoothstep(0.34,0.78,h));
+    c = mix(c, vec3(0.025,0.075,0.075), smoothstep(0.78,1.0,h)); gl_FragColor = vec4(c,1.0); }`
 }), 0, 0, 0);
 sky.renderOrder = -1;
 const starPos = [], starColors = [];
@@ -61,7 +96,7 @@ scene.add(stars);
 const moon = add(new THREE.SphereGeometry(16, 24, 12), new THREE.MeshBasicMaterial({ color: 0xfff1d8, fog: false }), 0, 0, 0);
 
 const seaGeo=new THREE.PlaneGeometry(900,900,24,24).rotateX(-Math.PI/2);
-const seaMaterial=new THREE.MeshStandardMaterial({color:0x2b5c9c,roughness:.35,metalness:.25,flatShading:true});
+const seaMaterial=new THREE.MeshStandardMaterial({color:0x174f50,roughness:.28,metalness:.18});
 seaMaterial.onBeforeCompile=shader=>{shader.uniforms.uSeaTime={value:0};seaMaterial.userData.shader=shader;shader.vertexShader="uniform float uSeaTime;\\n"+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\\ntransformed.y += sin(position.x*0.11+uSeaTime*0.9)*0.5+cos(position.z*0.09+uSeaTime*0.75)*0.5;");};
 seaMaterial.customProgramCacheKey=()=>"odyssey-sea-wave-v1";
 const sea=add(seaGeo,seaMaterial,0,-11,0);
@@ -92,6 +127,7 @@ async function loadModels() {
       if(name.includes("castle")||name.includes("tower")){const roof=new THREE.Mesh(new THREE.ConeGeometry(1.05,1.25,5),new THREE.MeshStandardMaterial({color:0x7b293d,roughness:.7}));roof.position.y=2;model.add(roof);}
       if(name.includes("tree")){body.geometry=new THREE.CylinderGeometry(.12,.2,1.5,6);body.position.y=.75;const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.1,7),fallbackMat);crown.position.y=2.2;model.add(crown);}
     }
+    polishModelMaterials(model,name);
     model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
       models[name]=model; modelBounds[name]=new THREE.Box3().setFromObject(model); $("loading").textContent=`Building the world... ${Math.round(++done/all.length*100)}%`;
     }
@@ -137,7 +173,7 @@ const palaceDoors = []; let palaceDoorProgress = 0, palaceDoorTarget = 0, palace
 const hazardWheels = [], flyingBats = [], batMixers = []; let batTemplate=null, damageOverlay, healthHud;
 const pythonRealmDecor = [], goRealmDecor = [], pythonCommonDecor = [];
 let treasureGlow;
-const GROUND = [0x4f8f6a, 0x5ea35c, 0x8a8f74, 0x3f7d5c, 0x9a8570, 0x6d78a8, 0x8a6f96, 0x7b7fa8];
+const GROUND = [0x356b4d, 0x477b55, 0x65745b, 0x2e624c, 0x7d765d, 0x536d68, 0x526b60, 0x66745d];
 
 function buildSpikeWheel(z,index){
   const rig=new THREE.Group();scene.add(rig);
@@ -533,7 +569,7 @@ function showGatePanel(){
 function makeRoyalKey(kind="gold"){
  const key=new THREE.Group();
  const chestKey=kind==="chest";
- const gold=new THREE.MeshStandardMaterial({color:chestKey?0x62e5e8:0xffd15c,metalness:.84,roughness:.2,emissive:chestKey?0x075c72:0x7a4308,emissiveIntensity:.42});
+ const gold=new THREE.MeshStandardMaterial({color:chestKey?0x62e5e8:0xf3c96d,metalness:.88,roughness:.26,emissive:chestKey?0x075c72:0x68400d,emissiveIntensity:.24});
  const darkGold=new THREE.MeshStandardMaterial({color:chestKey?0x247d98:0xb77927,metalness:.82,roughness:.24});
  const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,10,28),gold);bow.position.y=.42;key.add(bow);
  const centre=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),darkGold);centre.position.y=.42;key.add(centre);
@@ -1054,7 +1090,7 @@ view.addEventListener("pointermove", e => {
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
 let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,lastLightCull=0,frameTimeAverage=16.7;
-let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1.25);
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1.1);
 renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
@@ -1083,7 +1119,7 @@ function frame(t) {
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
   if(t-lastResolutionCheck>1400){
     lastResolutionCheck=t;
-    const nextScale=frameTimeAverage>25?Math.max(1,renderScale-0.05):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1.25),renderScale+0.025):renderScale;
+    const nextScale=frameTimeAverage>25?Math.max(0.8,renderScale-0.08):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1.1),renderScale+0.025):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   camera.position.set(cam.x, cam.y||2.3, cam.z);
