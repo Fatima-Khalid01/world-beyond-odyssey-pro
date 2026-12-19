@@ -29,7 +29,7 @@ fillLight.position.set(18, 16, -24);
 scene.add(fillLight);
 const sun = new THREE.DirectionalLight(0xffdfaa, 2.15);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.set(512, 512);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 90 });
 scene.add(sun, sun.target);
 
@@ -299,21 +299,33 @@ function buildIsland(i) {
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
-  const chestX=-side*6.4, chestZ=z+10.2;
+  // Keep each chest beside the path, with a clear front-facing interaction lane.
+  const chestX=-side*4.25, chestZ=z+10.2;
   const chestGroup=new THREE.Group();chestGroup.visible=false;chestGroup.userData.sharedTreasure=true;scene.add(chestGroup);pythonRealmDecor.push(chestGroup);
   add(new THREE.CylinderGeometry(.72,.8,.16,12),new THREE.MeshStandardMaterial({color:0xb78b49,metalness:.68,roughness:.3}),chestX,.08,chestZ,chestGroup);
   // Lightweight custom treasure chest: fixed base + a real hinged lid.
   const chestModel=new THREE.Group();chestModel.position.set(chestX,.16,chestZ);chestGroup.add(chestModel);
-  const wood=new THREE.MeshStandardMaterial({color:0x70402d,roughness:.62,metalness:.12});
-  const woodLight=new THREE.MeshStandardMaterial({color:0x986044,roughness:.58,metalness:.12});
-  const goldTrim=new THREE.MeshStandardMaterial({color:0xe6b95f,metalness:.86,roughness:.22,emissive:0x3d2407,emissiveIntensity:.22});
-  const darkIron=new THREE.MeshStandardMaterial({color:0x29313a,metalness:.82,roughness:.3});
+  const wood=new THREE.MeshStandardMaterial({color:0x4b2b20,roughness:.55,metalness:.08});
+  const woodLight=new THREE.MeshStandardMaterial({color:0x805138,roughness:.5,metalness:.1});
+  const goldTrim=new THREE.MeshStandardMaterial({color:0xe5bd70,metalness:.9,roughness:.2,emissive:0x382208,emissiveIntensity:.13});
+  const darkIron=new THREE.MeshStandardMaterial({color:0x202a2b,metalness:.86,roughness:.27});
   const base=new THREE.Mesh(new THREE.BoxGeometry(1.62,.76,1.12),wood);base.position.y=.43;chestModel.add(base);
   const frontPanel=new THREE.Mesh(new THREE.BoxGeometry(1.34,.48,.045),woodLight);frontPanel.position.set(0,.44,.585);chestModel.add(frontPanel);
   for(const x of [-.77,.77]){const band=new THREE.Mesh(new THREE.BoxGeometry(.095,.83,1.17),goldTrim);band.position.set(x,.43,0);chestModel.add(band);}
   for(const y of [.12,.78]){const band=new THREE.Mesh(new THREE.BoxGeometry(1.65,.065,1.16),goldTrim);band.position.y=y;chestModel.add(band);}
-  const lockPlate=new THREE.Mesh(new THREE.BoxGeometry(.25,.3,.065),goldTrim);lockPlate.position.set(0,.52,.62);chestModel.add(lockPlate);
-  const lockGem=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),new THREE.MeshStandardMaterial({color:0x69eaff,metalness:.6,roughness:.18,emissive:0x08758d,emissiveIntensity:.8}));lockGem.position.set(0,.55,.67);chestModel.add(lockGem);
+  const lockPlate=new THREE.Mesh(new THREE.BoxGeometry(.4,.46,.07),goldTrim);lockPlate.position.set(0,.51,.63);chestModel.add(lockPlate);
+  const lockFace=new THREE.Mesh(new THREE.BoxGeometry(.29,.34,.055),darkIron);lockFace.position.set(0,.49,.69);chestModel.add(lockFace);
+  const lockBezel=new THREE.Mesh(new THREE.TorusGeometry(.17,.035,8,28),goldTrim);lockBezel.position.set(0,.49,.728);chestModel.add(lockBezel);
+  const keyholeTop=new THREE.Mesh(new THREE.CircleGeometry(.052,16),new THREE.MeshBasicMaterial({color:0x080d10}));keyholeTop.position.set(0,.53,.735);chestModel.add(keyholeTop);
+  const keyholeSlot=new THREE.Mesh(new THREE.BoxGeometry(.052,.13,.018),new THREE.MeshBasicMaterial({color:0x080d10}));keyholeSlot.position.set(0,.435,.738);chestModel.add(keyholeSlot);
+  const lockGem=new THREE.Mesh(new THREE.OctahedronGeometry(.095,1),new THREE.MeshStandardMaterial({color:0x79eff0,metalness:.72,roughness:.18,emissive:0x075d66,emissiveIntensity:.36}));lockGem.position.set(0,.79,.68);chestModel.add(lockGem);
+  const rivetMat=new THREE.MeshStandardMaterial({color:0xeac980,metalness:.9,roughness:.23});
+  for(const x of [-.57,.57])for(const y of [.24,.65]){
+    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),rivetMat);rivet.position.set(x,y,.625);chestModel.add(rivet);
+  }
+  for(const x of [-.58,.58]){
+    const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.24,8),goldTrim);hinge.rotation.z=Math.PI/2;hinge.position.set(x,.79,-.5);chestModel.add(hinge);
+  }
   const lidPivot=new THREE.Group();lidPivot.position.set(0,.79,-.51);chestModel.add(lidPivot);
   const lid=new THREE.Mesh(new THREE.BoxGeometry(1.68,.42,1.16),wood);lid.position.set(0,.16,.56);lidPivot.add(lid);
   const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
@@ -322,6 +334,8 @@ function buildIsland(i) {
   const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.58,.02);insideKey.rotation.z=Math.PI/2;chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
+  // A thin floor ring marks the exact no-entry edge of the chest interaction space.
+  const chestBoundary=add(new THREE.TorusGeometry(2.02,.018,5,40),new THREE.MeshBasicMaterial({color:0xd9bc79,transparent:true,opacity:.42,depthWrite:false}),chestX,.035,chestZ,chestGroup);chestBoundary.rotation.x=Math.PI/2;
   const chestLight=new THREE.PointLight(0xffc84c,.85,6);chestLight.position.set(chestX,1.9,chestZ);chestGroup.add(chestLight);registerProximityLight(chestLight,chestX,chestZ,22);
   const rewardCoins=[];
   for(let rewardIndex=0;rewardIndex<3;rewardIndex++){
@@ -332,7 +346,7 @@ function buildIsland(i) {
     const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
-  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,lidPivot,insideKey,baseModelY:chestBaseY,halo:chestHalo,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,lidPivot,insideKey,baseModelY:chestBaseY,halo:chestHalo,boundary:chestBoundary,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -341,7 +355,16 @@ function buildIsland(i) {
   }
   // Shared legacy scenery belongs to Python; Go gets its own palace architecture.
   const commonDecor=new THREE.Group();scene.add(commonDecor);pythonCommonDecor.push(commonDecor);
-  const T = (name, x, dz, h, rot = 0, r = 1) => {solids.push([x,z+dz,r]);return place(name,x,0,z+dz,h,rot,commonDecor);};
+  const T = (name, x, dz, h, rot = 0, r = 1) => {
+    let px=x,pz=z+dz;
+    const dx=px-chestX,dzFromChest=pz-chestZ,distance=Math.hypot(dx,dzFromChest);
+    const clearRadius=4.65+Math.min(1.1,Math.max(.35,r));
+    if(distance<clearRadius){
+      const nx=distance>.001?dx/distance:(px<0?-1:1),nz=distance>.001?dzFromChest/distance:0;
+      px=chestX+nx*clearRadius;pz=chestZ+nz*clearRadius;
+    }
+    solids.push([px,pz,r]);return place(name,px,0,pz,h,rot,commonDecor);
+  };
   if (i === 0) { T("building_home_A_blue",-9,19,4,0.8,1.8); T("building_well_blue",9,16,2.6,0,1.3); T("building_windmill_blue",9.3,6,6.5,-0.9,1.6); }
   if (i === 1) for (let k = 0; k < 12; k++) T(k%3 ? "tree_single_A" : "tree_single_B", (k%2?1:-1)*(6+rnd(k)*4.4), 3+k*1.8, 3+rnd(k+7)*2, k, 0.6);
   if (i === 2) for (let k = 0; k < 4; k++) for (const s of [-1,1]) { T("pillar_decorated", s*5.6, 5+k*5, 4.2, 0, 0.9); }
@@ -567,14 +590,20 @@ function showGatePanel(){
 function makeRoyalKey(kind="gold"){
  const key=new THREE.Group();
  const chestKey=kind==="chest";
- const gold=new THREE.MeshStandardMaterial({color:chestKey?0x62e5e8:0xf3c96d,metalness:.88,roughness:.26,emissive:chestKey?0x075c72:0x68400d,emissiveIntensity:.24});
- const darkGold=new THREE.MeshStandardMaterial({color:chestKey?0x247d98:0xb77927,metalness:.82,roughness:.24});
- const bow=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,10,28),gold);bow.position.y=.42;key.add(bow);
- const centre=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),darkGold);centre.position.y=.42;key.add(centre);
- const shaft=new THREE.Mesh(new THREE.BoxGeometry(.105,.54,.09),gold);shaft.position.y=.08;key.add(shaft);
- const toothA=new THREE.Mesh(new THREE.BoxGeometry(.22,.11,.1),darkGold);toothA.position.set(.055,-.12,0);key.add(toothA);
- const toothB=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.1),darkGold);toothB.position.set(-.025,-.27,0);key.add(toothB);
- const glint=new THREE.PointLight(0xffd36b,1.25,3.5);glint.position.set(0,.35,.3);key.add(glint);return key;
+ const gold=new THREE.MeshStandardMaterial({color:chestKey?0x72e9ed:0xf0c46d,metalness:.92,roughness:.21,emissive:chestKey?0x075d69:0x65400e,emissiveIntensity:.2});
+ const darkGold=new THREE.MeshStandardMaterial({color:chestKey?0x287f91:0xb77927,metalness:.86,roughness:.24});
+ const gemMat=new THREE.MeshStandardMaterial({color:chestKey?0x9afaff:0xffe3a0,metalness:.48,roughness:.16,emissive:chestKey?0x0a8794:0x6a420c,emissiveIntensity:.48});
+ const bow=new THREE.Mesh(new THREE.TorusGeometry(.255,.075,10,32),gold);bow.position.y=.43;key.add(bow);
+ const innerBow=new THREE.Mesh(new THREE.TorusGeometry(.16,.022,7,24),darkGold);innerBow.position.set(0,.43,.035);key.add(innerBow);
+ const centre=new THREE.Mesh(new THREE.OctahedronGeometry(.105,1),gemMat);centre.position.set(0,.43,.065);key.add(centre);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.058,.075,.58,9),gold);shaft.position.y=.055;key.add(shaft);
+ const shoulder=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),darkGold);shoulder.position.set(0,.12,0);shoulder.scale.set(1,.65,.8);key.add(shoulder);
+ const shaftBandA=new THREE.Mesh(new THREE.TorusGeometry(.067,.016,6,16),darkGold);shaftBandA.position.y=.21;key.add(shaftBandA);
+ const shaftBandB=new THREE.Mesh(new THREE.TorusGeometry(.067,.016,6,16),darkGold);shaftBandB.position.y=-.035;key.add(shaftBandB);
+ const toothA=new THREE.Mesh(new THREE.BoxGeometry(.24,.105,.12),gold);toothA.position.set(.055,-.18,0);key.add(toothA);
+ const toothB=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.12),darkGold);toothB.position.set(-.025,-.31,0);key.add(toothB);
+ const toothGem=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),gemMat);toothGem.position.set(0,-.34,.025);key.add(toothGem);
+ return key;
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
@@ -637,8 +666,10 @@ function launchKeyToChest(index){
   carriedKeyKind=null;updateKeyBadge();
   const mesh=createCompanionKey(cam.x,cam.y,cam.z,"chest");
   const start=mesh.position.clone();
-  const target=new THREE.Vector3(chest.x,chest.model.position.y+.55,chest.z+.74);
-  chestKeyAnimations.push({mesh,start,target,chest,started:performance.now(),duration:980,phase:"fly",turnStarted:0});
+  chest.model.updateMatrixWorld(true);
+  const target=chest.model.localToWorld(new THREE.Vector3(0,.55,.755));
+  const control=start.clone().lerp(target,.5);control.y=Math.max(start.y,target.y)+.82;
+  chestKeyAnimations.push({mesh,start,control,target,chest,started:performance.now(),duration:1280,phase:"fly",turnStarted:0});
 }
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
@@ -666,8 +697,11 @@ function move(dt) {
   let x = cam.x + (s*f + c*r)*v, z = cam.z + (-c*f + s*r)*v;
   for(const chest of treasureChests){
     if(!chest.group.visible)continue;
-    const dx=x-chest.x,dz=z-chest.z,d=Math.hypot(dx,dz),radius=1.48;
-    if(d<radius&&d>.001){x=chest.x+dx/d*radius;z=chest.z+dz/d*radius;}
+    const dx=x-chest.x,dz=z-chest.z,d=Math.hypot(dx,dz),radius=2.02;
+    if(d<radius){
+      if(d>.001){x=chest.x+dx/d*radius;z=chest.z+dz/d*radius;}
+      else{x=chest.x;z=chest.z+radius;}
+    }
   }
   for (const [ox, oz, or] of solids) {                             // push out of props
     const dx = x-ox, dz = z-oz;
@@ -932,7 +966,7 @@ function openPuzzle() {
   $("puzzle").hidden = false;
 }
 function closePuzzle() { state.open = false; $("puzzle").hidden = true; }
-function advance() { state.offering=false;$("slotOne").classList.remove("offering");state.gatePanelChapter=-1; state.solved++; if(!state.learning) state.coins += 10;saveLocalProgress();closePuzzle(); openGate(state.solved-1); }
+function advance() { state.offering=false;$("slotOne").classList.remove("offering");state.gatePanelChapter=-1; state.solved++; treasureChests.forEach(chest=>{chest.group.visible=!state.learning&&chest.index<=state.solved;}); if(!state.learning) state.coins += 10;saveLocalProgress();closePuzzle(); openGate(state.solved-1); }
 
 function button(label, action) {
   const b = document.createElement("button");
@@ -964,7 +998,7 @@ function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(lo
 function start() {
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
-    chest.group.visible=!state.learning;
+    chest.group.visible=!state.learning&&chest.index<=state.solved;
     chest.opened=false;chest.opening=false;chest.openProgress=0;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
     chest.model.rotation.set(0,0,0);chest.lidPivot.rotation.set(0,0,0);chest.insideKey.visible=true;chest.halo.material.opacity=.52;chest.light.intensity=.85;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
@@ -1151,9 +1185,13 @@ function frame(t) {
   for(let ci=chestKeyAnimations.length-1;ci>=0;ci--){
     const anim=chestKeyAnimations[ci];
     if(anim.phase==="fly"){
-      const elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3);
-      anim.mesh.position.lerpVectors(anim.start,anim.target,ease);
-      anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.16;
+      const elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3),q=1-ease;
+      anim.mesh.position.set(
+        q*q*anim.start.x+2*q*ease*anim.control.x+ease*ease*anim.target.x,
+        q*q*anim.start.y+2*q*ease*anim.control.y+ease*ease*anim.target.y,
+        q*q*anim.start.z+2*q*ease*anim.control.z+ease*ease*anim.target.z
+      );
+      anim.mesh.rotation.y=t/360;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.24;
       if(p>=1){
         // Seat the blue key against the front lock and twist it before the lid releases.
         anim.chest.model.attach(anim.mesh);
@@ -1163,9 +1201,10 @@ function frame(t) {
         beep([784,988,1175]);
       }
     }else{
-      const p=Math.min(1,(t-anim.turnStarted)/620),ease=1-Math.pow(1-p,3);
+      const p=Math.min(1,(t-anim.turnStarted)/760),ease=1-Math.pow(1-p,3);
       anim.mesh.rotation.z=ease*Math.PI*2;
-      anim.mesh.scale.setScalar(.72*(1-.18*ease));
+      anim.mesh.position.z=.755+.025*Math.sin(p*Math.PI);
+      anim.mesh.scale.setScalar(.72*(1-.12*ease));
       if(p>=1){
         disposeTransientKey(anim.mesh);
         anim.chest.unlocking=false;anim.chest.opening=true;anim.chest.openingAt=t;
@@ -1176,7 +1215,15 @@ function frame(t) {
       }
     }
   }
-  treasureChests.forEach(chest=>{if(chest.opening){const p=Math.min(1,(t-chest.openingAt)/1800),ease=1-Math.pow(1-p,3);chest.openProgress=ease;chest.lidPivot.rotation.x=-1.18*ease;chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.025;chest.halo.material.opacity=.95-.35*p;chest.light.intensity=2.2-.45*p;if(p>=1){chest.opening=false;chest.opened=true;state.open=false;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}}});
+  treasureChests.forEach(chest=>{if(chest.opening){
+    const p=Math.min(1,(t-chest.openingAt)/2100),ease=1-Math.pow(1-p,3);
+    chest.openProgress=ease;
+    chest.lidPivot.rotation.x=-1.2*ease+Math.sin(p*Math.PI*2)*.018*(1-p);
+    chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.035;
+    chest.halo.material.opacity=.98-.36*p;
+    chest.light.intensity=2.35-.55*p;
+    if(p>=1){chest.opening=false;chest.opened=true;state.open=false;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}
+  }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
     anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
