@@ -641,9 +641,17 @@ function createCompanionKey(x,y,z,kind="gold"){
   const fireflyPositions=[];for(let n=0;n<9;n++){const a=n*2.399,r=.43+(n%3)*.13;fireflyPositions.push(Math.cos(a)*r,Math.sin(n*1.73)*.28+.12,Math.sin(a)*r);}
   const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0xbfc6cc:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
   halo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));key.add(halo);
-  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xe1e5e8:0xfff1a1,transparent:true,opacity:1}));
-  sparkle.position.set(.34,.48,.05);key.add(sparkle);
-  const keyGlow=new THREE.PointLight(chestKey?0xcbd2d8:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
+  // Soft amber aura: a radial golden glow, not white geometric sparkle shapes.
+  const glowCanvas=document.createElement("canvas");glowCanvas.width=128;glowCanvas.height=128;
+  const glowCtx=glowCanvas.getContext("2d"),gradient=glowCtx.createRadialGradient(64,64,2,64,64,62);
+  gradient.addColorStop(0,chestKey?"rgba(220,228,235,.48)":"rgba(255,220,105,.62)");
+  gradient.addColorStop(.28,chestKey?"rgba(190,202,214,.24)":"rgba(255,190,55,.34)");
+  gradient.addColorStop(1,"rgba(255,170,30,0)");
+  glowCtx.fillStyle=gradient;glowCtx.fillRect(0,0,128,128);
+  const glowTexture=new THREE.CanvasTexture(glowCanvas);
+  const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  aura.scale.set(1.55,1.55,1);aura.position.set(0,.34,-.08);key.add(aura);
+  const keyGlow=new THREE.PointLight(chestKey?0xcbd2d8:0xffbd42,chestKey?1.4:3.2,5.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
   key.position.set(x,y,z);scene.add(key);return key;
 }
 function disposeTransientKey(key){
@@ -710,6 +718,8 @@ function beginGateUnlock(chapter){
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
   const hasCarriedKey=carriedKeyKind==="gold";
   const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;updateKeyBadge();
+  // Turn the key so its narrow toothed bit enters the keyhole first; the bow stays outside.
+  mesh.rotation.set(0,0,Math.PI);
   const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
   mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
   gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
@@ -1283,7 +1293,7 @@ function frame(t) {
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.z=side*.48*(1-eased);mesh.rotation.y=Math.sin(p*Math.PI)*.22;});
+    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.y=Math.sin(p*Math.PI)*.08;});
     if(p>=1){
       const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.userData.shackleGroup;
       if(shackle){shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;}
