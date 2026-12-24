@@ -790,11 +790,15 @@ function beginGateUnlock(chapter){
   const approach=lock.localToWorld(new THREE.Vector3(0,.08,.95));
   const target=lock.localToWorld(new THREE.Vector3(0,.08,.65));
   const hasCarriedKey=carriedKeyKind==="gold";
-  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();
+  // Capture the visible top-right HUD position before hiding the badge.
+  // The royal key must visibly launch from its HUD slot, not from the player.
+  const hudStart=hasCarriedKey?getKeyBadgeWorldTarget():null;
+  const mesh=hasCarriedKey?createCompanionKey(0,0,0,"gold"):makeRoyalKey();
   mesh.scale.setScalar(.64);
   carriedKeyKind=null;updateKeyBadge();
   mesh.quaternion.copy(baseQuaternion);
-  const start=mesh.position.clone();
+  const start=hasCarriedKey?hudStart:approach.clone().add(new THREE.Vector3(0,1.1,1.8));
+  mesh.position.copy(start);
   if(!mesh.parent)scene.add(mesh);
   gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start}],approach,target,baseQuaternion,started:performance.now(),duration:700,insertDuration:520,turnDuration:560,phase:"fly",phaseStarted:0,turnStarted:0});
   state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","The key bow stays outside as its shaft approaches the ancient lock…");beep([523,659,784,988]);
