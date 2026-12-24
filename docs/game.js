@@ -157,6 +157,9 @@ function beam(x, z, c, h = 9) {
     { color: c, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), x, h/2, z);
 }
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
+const gateOpeningOrbs=[];
+const gateOrbGeometry=new THREE.SphereGeometry(.052,8,6);
+
 const keyCollecting = new Map();
 const treasureChests = [], treasureChestCoins = [], chestKeyAnimations = [], rewardKeyAnimations = [];
 const proximityLights=[];
@@ -589,6 +592,38 @@ function banner(title, text) {
   $("banner").classList.add("on"); clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => $("banner").classList.remove("on"), 4200);
 }
+function spawnGateOpeningOrbs(gate){
+  gate.updateWorldMatrix(true,false);
+  const origin=gate.localToWorld(new THREE.Vector3(0,2.45,.12));
+  const count=16,now=performance.now();
+  for(let i=0;i<count;i++){
+    const angle=i*2.399963229728653;
+    const spread=.55+(i%4)*.18;
+    const start=origin.clone().add(new THREE.Vector3(Math.cos(angle)*spread,(i%3)*.16,Math.sin(angle)*.22));
+    const end=start.clone().add(new THREE.Vector3(Math.cos(angle)*(.95+(i%3)*.42),.85+(i%4)*.23,Math.sin(angle)*(.8+(i%2)*.35)));
+    const control=start.clone().lerp(end,.5);control.y+=.48+(i%3)*.1;
+    const material=new THREE.MeshBasicMaterial({color:i%4===0?0xfff0b3:0xffc957,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false});
+    const orb=new THREE.Mesh(gateOrbGeometry,material);
+    orb.position.copy(start);orb.scale.setScalar(.72+(i%3)*.18);scene.add(orb);
+    gateOpeningOrbs.push({orb,start,control,end,started:now,duration:1050+(i%4)*110,baseScale:orb.scale.x});
+  }
+}
+function updateGateOpeningOrbs(t){
+  for(let i=gateOpeningOrbs.length-1;i>=0;i--){
+    const item=gateOpeningOrbs[i],p=Math.min(1,(t-item.started)/item.duration),q=1-p;
+    item.orb.position.set(
+      q*q*item.start.x+2*q*p*item.control.x+p*p*item.end.x,
+      q*q*item.start.y+2*q*p*item.control.y+p*p*item.end.y,
+      q*q*item.start.z+2*q*p*item.control.z+p*p*item.end.z
+    );
+    const twinkle=.82+.18*Math.sin(t/75+i*1.7);
+    item.orb.scale.setScalar(item.baseScale*twinkle*(1-.72*p));
+    item.orb.material.opacity=.98*Math.pow(q,.72);
+    if(p>=1){
+      scene.remove(item.orb);item.orb.material.dispose();gateOpeningOrbs.splice(i,1);
+    }
+  }
+}
 function openGate(i) { beep([392,523,659,784,988]);if(gateLocks[i])gateLocks[i].visible=false;banner(state.learning ? "Learning gate opened" : "The final royal gate opens", i+1 < N ? "The passage is open. Follow the path ahead." : "The gates swing wide. Follow the flower-lined path straight to the palace treasure."); }
 function showGatePanel(){
   if(state.learning||state.solved>=N||!state.keys.has(state.solved)||state.gatePanelChapter===state.solved)return;
@@ -601,9 +636,9 @@ function showGatePanel(){
 function applyKeyFinish(key,kind="gold"){
  const blue=kind==="chest"||kind==="blue";
  const grey=kind==="first"||kind==="chest";
- const main=grey?0x92999f:(blue?0x168fff:0xffd700);
- const glow=grey?0x303840:(blue?0x087dff:0xffa900);
- const goldFinishRoughness=.085;
+ const main=grey?0x92999f:(blue?0x168fff:0xffc64b);
+ const glow=grey?0x303840:(blue?0x087dff:0x9a5708);
+ const goldFinishRoughness=.16;
  key.traverse(node=>{
   if(!node.isMesh)return;
   const finish=material=>{
@@ -612,7 +647,7 @@ function applyKeyFinish(key,kind="gold"){
    if("metalness" in m)m.metalness=.94;
    if("roughness" in m)m.roughness=grey ? .2 : goldFinishRoughness;
    if(m.emissive)m.emissive.setHex(glow);
-   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.42;
+   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.28;
    if("envMapIntensity" in m)m.envMapIntensity=1.8;
    if("clearcoat" in m&&!grey)m.clearcoat=.9;
    if("clearcoatRoughness" in m&&!grey)m.clearcoatRoughness=.12;
@@ -622,6 +657,24 @@ function applyKeyFinish(key,kind="gold"){
   node.castShadow=false;node.receiveShadow=false;
  });
  return key;
+}
+function addRoyalKeyDetails(key){
+  const trim=new THREE.MeshStandardMaterial({color:0xffdf91,metalness:1,roughness:.19,emissive:0x5a3108,emissiveIntensity:.16});
+  const gem=new THREE.MeshPhysicalMaterial({color:0x8c62d5,metalness:.28,roughness:.12,clearcoat:1,clearcoatRoughness:.06,emissive:0x281047,emissiveIntensity:.24});
+  // Two fine collars make the long blade look crafted rather than plain.
+  for(const x of [.025,.105]){
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.073,.012,8,20),trim);
+    band.rotation.y=Math.PI/2;band.position.set(x,0,0);key.add(band);
+  }
+  // A small violet jewel sits on the upper edge of the round bow, leaving its opening clear.
+  const jewel=new THREE.Mesh(new THREE.OctahedronGeometry(.052,1),gem);
+  jewel.position.set(-.125,.166,.012);jewel.scale.set(.9,1.12,.72);key.add(jewel);
+  const prongGeometry=new THREE.SphereGeometry(.014,7,5);
+  for(const z of [-.034,.034]){
+    const prong=new THREE.Mesh(prongGeometry,trim);
+    prong.position.set(-.125,.205,z);key.add(prong);
+  }
+  return key;
 }
 function makeRoyalKey(kind="gold"){
  // Reuse the exact grey key model so blue and gold keep its original structure.
@@ -633,6 +686,7 @@ function makeRoyalKey(kind="gold"){
  const center=bounds.getCenter(new THREE.Vector3());
  key.position.set(-center.x*.9/maxDim,-center.y*.9/maxDim,-center.z*.9/maxDim);
  applyKeyFinish(key,kind);
+ if(kind==="gold")addRoyalKeyDetails(key);
  return key;
 }
 function lockInsertionQuaternion(lock=null){
@@ -1062,6 +1116,9 @@ const PROGRESS_KEY="odyssey-progress-v1";
 function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify({language:state.language,mode:state.challenge?"challenge":"learning",level:state.challengeLevel,solved:state.solved,coins:state.coins}));}catch(err){console.warn("Progress could not be saved:",err);}}
 function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
+  gateOpeningOrbs.forEach(item=>{scene.remove(item.orb);item.orb.material.dispose();});
+  gateOpeningOrbs.length=0;
+  gates.forEach(g=>{g.userData.openProgress=0;g.userData.orbsSpawned=false;});
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
     chest.group.visible=!state.learning&&chest.index<=state.solved;
@@ -1328,7 +1385,12 @@ function frame(t) {
       const p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3);
       mesh.position.lerpVectors(entry.start,anim.approach,ease);
       mesh.quaternion.copy(anim.baseQuaternion);
-      if(p>=1){mesh.position.copy(anim.approach);anim.phase="insert";anim.phaseStarted=t;}
+      if(p>=1){mesh.position.copy(anim.approach);anim.phase="align";anim.phaseStarted=t;}
+    }else if(anim.phase==="align"){
+      mesh.position.copy(anim.approach);
+      mesh.quaternion.copy(anim.baseQuaternion);
+      // A short still moment makes the key's straight alignment readable before insertion.
+      if(t-anim.phaseStarted>=260){anim.phase="insert";anim.phaseStarted=t;}
     }else if(anim.phase==="insert"){
       const p=Math.min(1,(t-anim.phaseStarted)/anim.insertDuration),ease=1-Math.pow(1-p,3);
       mesh.position.lerpVectors(anim.approach,anim.target,ease);
@@ -1350,9 +1412,15 @@ function frame(t) {
       }
     }
   }
+  updateGateOpeningOrbs(t);
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
+    const previousProgress=g.userData.openProgress||0;
     g.userData.openProgress=Math.min(target,g.userData.openProgress+dt*1.35);
+    if(target>0&&previousProgress<=.001&&g.userData.openProgress>.001&&!g.userData.orbsSpawned){
+      g.userData.orbsSpawned=true;
+      spawnGateOpeningOrbs(g);
+    }
     // Golden magical sheen while the gate begins to open.
     if(target>0){
       if(!g.userData.glowMaterials){
