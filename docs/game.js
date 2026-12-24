@@ -158,6 +158,7 @@ function beam(x, z, c, h = 9) {
 }
 const gates = [], gateLocks = [], gateUnlockAnimations = [], keyItems = [], coins = [], spin = [], flames = [], learningScrolls = [];
 const gateOpeningOrbs=[];
+const royalFireflySets=[];
 const gateOrbGeometry=new THREE.SphereGeometry(.052,8,6);
 
 const keyCollecting = new Map();
@@ -668,22 +669,50 @@ function addRoyalKeyDetails(key){
   return key;
 }
 function addRoyalKeyGlow(key){
-  // Warm tiny fireflies like the grey key's glow; no square sprites or white panels.
-  const positions=[];
+  // Real round golden fireflies: no Points, sprites, square textures, or white panels.
+  const fireflyRoot=new THREE.Group();
+  key.add(fireflyRoot);
+  const coreGeometry=new THREE.SphereGeometry(.026,10,8);
+  const innerGlowGeometry=new THREE.SphereGeometry(.085,12,10);
+  const outerGlowGeometry=new THREE.SphereGeometry(.145,12,10);
+  const coreMaterial=new THREE.MeshBasicMaterial({color:0xffe08a});
+  const innerGlowMaterial=new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.17,blending:THREE.AdditiveBlending,depthWrite:false});
+  const outerGlowMaterial=new THREE.MeshBasicMaterial({color:0xffcf43,transparent:true,opacity:.055,blending:THREE.AdditiveBlending,depthWrite:false});
+  const particles=[];
   for(let n=0;n<10;n++){
-    const a=n*2.399963229728653,r=.39+(n%3)*.12;
-    positions.push(Math.cos(a)*r,Math.sin(n*1.71)*.22+.08,Math.sin(a)*r*.62);
+    const angle=n*2.399963229728653;
+    const radius=.39+(n%3)*.055;
+    const base=new THREE.Vector3(Math.cos(angle)*radius,Math.sin(n*1.71)*.22+.08,Math.sin(angle)*.28);
+    const orb=new THREE.Group();
+    orb.position.copy(base);
+    const outer=new THREE.Mesh(outerGlowGeometry,outerGlowMaterial);
+    const inner=new THREE.Mesh(innerGlowGeometry,innerGlowMaterial);
+    const core=new THREE.Mesh(coreGeometry,coreMaterial);
+    orb.add(outer,inner,core);
+    fireflyRoot.add(orb);
+    particles.push({orb,base,phase:n*1.37,speed:.75+(n%4)*.12});
   }
-  const sparks=new THREE.Points(
-    new THREE.BufferGeometry(),
-    new THREE.PointsMaterial({color:0xffd45c,size:.095,transparent:true,opacity:.92,depthWrite:false,sizeAttenuation:true})
-  );
-  sparks.geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-  key.add(sparks);
-  const goldenLight=new THREE.PointLight(0xffd45c,1.85,3.8);
+  const goldenLight=new THREE.PointLight(0xffd45c,2.05,4.2);
   goldenLight.position.set(-.04,.12,.16);
   key.add(goldenLight);
+  royalFireflySets.push({root:fireflyRoot,particles});
   return key;
+}
+function updateRoyalKeyGlow(t){
+  for(let i=royalFireflySets.length-1;i>=0;i--){
+    const set=royalFireflySets[i];
+    if(!set.root.parent){royalFireflySets.splice(i,1);continue;}
+    set.particles.forEach(({orb,base,phase,speed})=>{
+      const drift=t*.001*speed+phase;
+      orb.position.set(
+        base.x+Math.sin(drift)*.035,
+        base.y+Math.sin(drift*1.31)*.04,
+        base.z+Math.cos(drift*.87)*.035
+      );
+      const pulse=.9+.16*(.5+.5*Math.sin(drift*2.1));
+      orb.scale.setScalar(pulse);
+    });
+  }
 }
 function makeRoyalKey(kind="gold"){
  // Reuse the exact grey key model so blue and gold keep its original structure.
@@ -1269,6 +1298,7 @@ function applyRenderSize(){
   renderWidth=w;renderHeight=h;
 }
 function frame(t) {
+  updateRoyalKeyGlow(t);
   const rawFrameMs=lastFrameDraw?Math.min(100,t-lastFrameDraw):16.7;
   lastFrameDraw=t;
   frameTimeAverage=frameTimeAverage*.92+rawFrameMs*.08;
