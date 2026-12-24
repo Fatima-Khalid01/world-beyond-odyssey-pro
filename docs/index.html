@@ -203,6 +203,15 @@
 .touch-controls button:active{transform:scale(.94);background:#8b5b48}
 @media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
 @media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
+ 
+ /* Iron-wheel impact: translucent red veil with the emergency code panel above it. */
+ #relicRiddle.wheel-danger{z-index:26!important;background:linear-gradient(155deg,rgba(94,7,15,.96),rgba(35,7,16,.94));border:1px solid #ff7777aa;box-shadow:0 0 0 1px #ff333344,0 0 48px #cf102c99,inset 0 0 34px #ff263522}
+ #relicRiddle.wheel-danger h2{color:#ffe1dd;text-shadow:0 0 20px #ff243c99}
+ #relicRiddle.wheel-danger .lesson-kicker{color:#ffaaa6}
+ #relicRiddle.wheel-danger #relicQuestion{color:#fff0ed}
+ #relicRiddle.wheel-danger #relicFeedback{color:#ffc1ba;font-weight:700}
+ #relicRiddle.wheel-danger #relicAnswers button{background:linear-gradient(110deg,#5b1825,#35121e);border:1px solid #ff8e8e66;color:#fff4f0}
+ #relicRiddle.wheel-danger #relicAnswers button:hover{background:linear-gradient(110deg,#822331,#4a1420);border-color:#ffb0a8}
 </style>
 </head>
 <body>
