@@ -12,8 +12,10 @@ const art={steps:["☕","→","▤"],output:["▤","→","▣"],box:["▣","→"
  math:["3","×","3"],input:["?","→","▤"],branch:["◇","→","✓"],loop:["↻","→","▤"],
  text:["Aa","→","AA"],list:["▤","→","＋"],map:["⌕","→","▣"],function:["▣","→","ƒ"],
  file:["▤","→","▣"]};
+const params=new URLSearchParams(location.search);
+const requestedLanguage=["python","go"].includes(params.get("language"))?params.get("language"):null;
 const keys=new Set(),camera=new T.PerspectiveCamera(65,1,.09,245),ray=new T.Raycaster();
-let renderer,palette,world,hall=null,mode="outside",lang="python",panelType="",volumeIndex=0,stage=0,lineIndex=0;
+let renderer,palette,world,hall=null,mode="outside",lang=requestedLanguage||"python",panelType="",volumeIndex=0,stage=0,lineIndex=0;
 let x=0,z=23,yaw=0,pitch=-.015,drag=null,nearest=null,last=performance.now(),example="",hudKey="",progress={python:[],go:[]};
 try{const saved=JSON.parse(localStorage.getItem("mountain-reading-v1")||"null");
  if(saved)for(const l of ["python","go"])if(Array.isArray(saved[l]))progress[l]=saved[l].filter(n=>Number.isInteger(n)&&n>=0&&n<volumes[l].length);
@@ -60,6 +62,7 @@ function goOutside(){
   mode="outside";releaseHall();resetPosition();closePanel();renderer.shadowMap.needsUpdate=true;updateHUD();
 }
 $("outside").onclick=goOutside;
+$("backWorlds").onclick=()=>location.assign("./index.html");
 $("language").onclick=languagePicker;
 function directory(){
   const list=volumes[lang].map((v,i)=>`<button data-volume="${i}"><span class="num">${progress[lang].includes(i)?"✓":String(i+1).padStart(2,"0")}</span>${esc(v.title)}</button>`).join("");
@@ -159,7 +162,7 @@ function updateHUD(){
   $("action").innerHTML=outside?"Enter library <kbd>3</kbd>":"Read volume <kbd>E</kbd>";
 }
 function interact(){
-  if(mode==="outside"){if(nearGate(x,z))languagePicker();}
+  if(mode==="outside"){if(nearGate(x,z)){if(requestedLanguage)enterHall(lang);else languagePicker();}}
   else if(nearest!==null)showVolume(nearest);
 }
 $("action").onclick=interact;

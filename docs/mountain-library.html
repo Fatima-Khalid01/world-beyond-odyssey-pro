@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#182c29">
+  <title>Mountain Library · The World Beyond</title>
+  <link rel="stylesheet" href="./mountain.css?v=1">
+  <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+  <main id="world" aria-label="Mountain library 3D environment"></main>
+  <header class="hud">
+    <div class="brand"><span class="crest" aria-hidden="true">✦</span><div><small>THE WORLD BEYOND</small><strong>Mountain Library</strong></div></div>
+    <nav aria-label="Library controls">
+      <button id="backWorlds">← Back to worlds</button>
+      <button id="directory">Reading path <kbd>M</kbd></button>
+      <button id="language">Python / Go</button>
+      <button id="outside" hidden>Outside</button>
+    </nav>
+  </header>
+  <section class="caption" aria-live="polite">
+    <div class="eyebrow" id="location">MOUNTAIN PATH</div>
+    <h1 id="place">The Library</h1>
+    <p id="hint">Walk along the path to the entrance.</p>
+    <button id="action" class="primary" hidden>Enter library <kbd>3</kbd></button>
+  </section>
+  <aside class="controls"><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Read</span></aside>
+  <div class="touchpad" aria-label="Movement controls">
+    <button data-move="w" aria-label="Forward">▲</button><button data-move="a" aria-label="Left">◀</button>
+    <button data-move="s" aria-label="Back">▼</button><button data-move="d" aria-label="Right">▶</button>
+  </div>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div class="panel-head"><span class="eyebrow" id="panelKicker">READING LIBRARY</span><button id="close" aria-label="Close">×</button></div>
+    <div id="panelBody"></div>
+  </dialog>
+  <div id="loading" role="status">Preparing the mountain library…</div>
+  <script type="module" src="./mountain-app.js?v=2"></script>
+</body>
+</html>

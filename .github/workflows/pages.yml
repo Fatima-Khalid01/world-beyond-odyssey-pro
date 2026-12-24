@@ -30,7 +30,8 @@ jobs:
       - name: Validate library
         run: |
           for file in docs/mountain-*.js; do node --check --input-type=module < "$file"; done
-          node --test tests/mountain.test.mjs
+          node --check --input-type=module < docs/game.js
+          node --test tests/*.test.mjs
       - name: Upload game
         uses: actions/upload-pages-artifact@v3
         with:

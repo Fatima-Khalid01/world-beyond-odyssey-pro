@@ -1,39 +1,334 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#182c29">
-  <title>Mountain Library · The World Beyond</title>
-  <link rel="stylesheet" href="./mountain.css?v=1">
-  <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The World Beyond: Odyssey · One World, Two Coding Paths</title>
+<style>
+ *{box-sizing:border-box} body{margin:0;background:#120f2e;color:#f4f0ff;font:15px/1.55 "Segoe UI",system-ui,sans-serif;overflow:hidden}
+ canvas{display:block;width:100vw;height:100vh;touch-action:none}
+ .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(160deg,#1c1640ee,#0e0b26f2);border:1px solid #ffffff2e;border-radius:18px;padding:22px 28px;box-shadow:0 24px 70px #0009}
+ [hidden]{display:none!important}
+ h2{margin:0 0 8px;font:600 30px/1.2 Georgia,serif;letter-spacing:.04em;color:#ffe2b8;text-shadow:0 0 24px #ff9d7a66}
+ #hud{position:fixed;left:16px;top:14px;background:#0e0b26b0;border:1px solid #ffffff22;border-radius:12px;padding:8px 14px}
+ #dots{display:flex;gap:6px;margin-top:4px} #dots i{width:20px;height:7px;border-radius:4px}
+ #hud{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:calc(100vw - 24px);font-size:13px}
+ #hud #dots{margin:0}
+ #performancePanel{position:fixed;right:16px;bottom:16px;z-index:18;max-width:min(480px,calc(100vw - 32px));padding:11px 14px;border:1px solid #8edcff66;border-radius:12px;background:linear-gradient(135deg,#081d30ee,#17122bed);box-shadow:0 8px 28px #0008;color:#d9f7ff;font:12px/1.5 ui-monospace,Consolas,monospace;pointer-events:none}
+ #performancePanel strong{display:block;margin-bottom:4px;color:#8edcff;font:700 10px/1.3 system-ui;letter-spacing:.15em}
+ #performanceStats{display:block;font-variant-numeric:tabular-nums}
+ @media(max-width:600px){#performancePanel{right:8px;bottom:8px;font-size:10px;padding:8px 10px}}
+ #companionKeyHud{position:fixed;top:16px;right:18px;z-index:16;display:flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #f5d27a99;border-radius:16px;background:linear-gradient(135deg,#21152ddd,#70451ddd);box-shadow:0 0 22px #ffc65a66,inset 0 0 14px #ffe3a522;color:#ffe9b4;font:700 13px/1.2 system-ui;letter-spacing:.12em;pointer-events:none;animation:keyBadgeFloat 2.2s ease-in-out infinite}
+ #companionKeyHud .key-hud-icon{font-size:27px;line-height:1;text-shadow:0 0 12px #ffe18a}
+ #companionKeyHud.blue-key{border-color:#71efffcc;background:linear-gradient(135deg,#092b3ddd,#075b70dd);box-shadow:0 0 24px #55eaff88,inset 0 0 14px #b5fbff22;color:#c7faff}
+ #companionKeyHud.blue-key .key-hud-icon{text-shadow:0 0 13px #69efff}
+ #companionKeyHud.gold-key{border-color:#f5d27acc;background:linear-gradient(135deg,#33220bdd,#8a5b20e8);box-shadow:0 0 24px #ffc65a88,inset 0 0 14px #ffe3a533;color:#fff0c5}
+ #companionKeyHud.gold-key .key-hud-icon{text-shadow:0 0 15px #ffe18a}
+ #companionKeyHud.key-claimed{animation:keyClaimed .85s cubic-bezier(.2,.8,.2,1)}
+ @keyframes keyClaimed{0%{transform:scale(.82);box-shadow:0 0 0 #ffc65a00}45%{transform:scale(1.12);box-shadow:0 0 34px #ffc65acc}100%{transform:scale(1);box-shadow:0 0 22px #ffc65a66}}
+ @keyframes keyBadgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+ @media(max-width:600px){#companionKeyHud{top:66px;right:10px;padding:8px 11px;font-size:11px}#companionKeyHud .key-hud-icon{font-size:23px}}
+ #hud button{margin:0;padding:7px 12px;font-size:12px;background:#ffffff12}
+ #hud button:hover{background:#ffffff25}
+ #academyBtn{background:linear-gradient(90deg,#5c8cff,#a05cf0);border:0;font-weight:600}
+ #academy{width:min(760px,95vw);background:radial-gradient(ellipse at 50% 0%,#44316f 0%,#1b153d 48%,#0b0920 100%);border:1px solid #c7a7ff66}
+ #academy h2{font-size:32px} #academyWorld{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+ #academyWorld button{flex:1;min-width:130px;margin:0;background:#ffffff12}
+ #academyWorld button.active{background:#8c65d9;border-color:#e4cfff}
+ #academyStudy,#academyQuizBox{padding:16px;background:#ffffff0b;border:1px solid #ffffff1c;border-radius:14px}
+ #academy .academy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #academy button{margin:4px} #academy pre{white-space:pre-wrap}
+ #academy #academyAnswers button{width:100%;margin:0;text-align:left}
+ #academy #academyAnswers button:disabled{opacity:1;cursor:default}
+ #academy #academyFeedback{min-height:28px;color:#ffe0a8}
+ #academyProgress{height:7px;background:#ffffff20;border-radius:8px;overflow:hidden;margin:10px 0}
+ #academyProgress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#63d7ff,#c69aff);transition:width .25s}
+ #restart,#bookBtn{margin:6px 0 0;padding:3px 10px;font-size:12px}
+ #win{width:min(650px,94vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#73522d 0%,#24183e 55%,#0d0a22 100%);border:1px solid #ffe0a888;box-shadow:0 0 70px #ffd76a33,0 24px 70px #000b}
+ #win h2{font-size:38px;color:#ffe7a8;text-shadow:0 0 28px #ffbf45aa}
+ .treasure-art{font-size:64px;line-height:1.25;filter:drop-shadow(0 0 20px #ffd76a);animation:treasurePulse 2s ease-in-out infinite}
+ @keyframes treasurePulse{50%{transform:translateY(-7px) scale(1.06);filter:drop-shadow(0 0 34px #fff0a0)}}
+ #win p{max-width:490px;margin:12px auto;color:#e7dcff}
+ .win-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+ .win-actions button{margin:0;min-width:190px}
+ #winAcademy{background:linear-gradient(100deg,#e8b75d,#bd7b39);color:#21152a;border:0;font-weight:700}
+ #again{background:#ffffff12;border:1px solid #ffffff35;font-weight:600}
+ #tip{font-size:13px;letter-spacing:.01em}
+ #start{width:min(850px,96vw);text-align:center;background:radial-gradient(ellipse at 50% 0%,#514078,#1c153c 54%,#0a091d);border-color:#e5c78b66}
+ .start-mark{font-size:52px;filter:drop-shadow(0 0 18px #f3c66c);animation:floatMark 3s ease-in-out infinite}
+ @keyframes floatMark{50%{transform:translateY(-9px) rotate(-3deg)}}
+ .start-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0 10px;text-align:left}
+ .choice-card{min-height:190px;padding:20px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#ffffff16,#ffffff06);transition:.22s}
+ .choice-card:hover{transform:translateY(-5px);border-color:#f3d18a;box-shadow:0 12px 36px #0007}
+ .choice-art{height:48px;margin-bottom:10px;position:relative;filter:drop-shadow(0 0 12px #ffda8b)}
+ .crest{display:block;width:54px;height:48px;margin:auto;background:linear-gradient(145deg,#f5d98c,#8c6c36);clip-path:polygon(50% 0,92% 17%,85% 70%,50% 100%,15% 70%,8% 17%)}
+ .botanical-art:before{content:"";position:absolute;left:calc(50% - 2px);top:2px;width:4px;height:42px;background:#8de0a8;border-radius:4px}
+ .botanical-art:after{content:"";position:absolute;left:calc(50% - 19px);top:8px;width:38px;height:29px;border-radius:100% 0 100% 0;background:linear-gradient(135deg,#c3f2a0,#3eaa76);transform:rotate(-25deg)}
+ .palace-art:before{content:"";position:absolute;left:calc(50% - 28px);bottom:1px;width:56px;height:34px;background:linear-gradient(90deg,#e5d7ad,#b99b60);clip-path:polygon(0 100%,0 35%,22% 35%,22% 0,39% 0,39% 35%,61% 35%,61% 0,78% 0,78% 35%,100% 35%,100% 100%)}
+ .palace-art:after{content:"";position:absolute;left:calc(50% - 4px);bottom:1px;width:8px;height:20px;background:#5b4931;border-radius:8px 8px 0 0}
+ .choice-card h3{margin:0;color:#ffe2b8;font:600 21px Georgia,serif}.choice-card p{color:#d5cce9;min-height:48px}
+ .choice-card button,.choice-card a.btn{width:100%;margin:8px 0 0;text-align:center}
+ .language-card{position:relative;overflow:hidden;min-height:225px;background:linear-gradient(145deg,#ffffff18,#ffffff05)}
+ .language-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-55px;top:-70px;filter:blur(2px);opacity:.24;pointer-events:none}
+ .python-card{border-color:#8ed7a766;background:linear-gradient(145deg,#245b4c88,#132c3caa)}
+ .python-card:after{background:#83ffc2;box-shadow:0 0 70px 35px #83ffc2}
+ .go-card{border-color:#d8c18b99;background:linear-gradient(145deg,#6d684aee,#343c2cdd)}
+ .go-card:after{background:#e3c77a;box-shadow:0 0 70px 35px #e3c77a}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
+ .choice-card .secondary-path{width:100%;margin:7px 0 0;background:#ffffff12;border:1px solid #ffffff35;font-size:13px}
+ #difficulty{z-index:5;text-align:center;width:min(500px,94vw);background:radial-gradient(ellipse at 50% 0%,#7c426c,#291638 65%,#100a20);border-color:#ffb8df88}
+ #difficulty button{min-width:180px}
+ .adventure-card{background:linear-gradient(145deg,#61417a88,#211b48aa);border-color:#d7b36d77}
+ .path-button{font-weight:700!important;border:0!important;color:#10152b!important}
+ .python-card .path-button{background:linear-gradient(100deg,#a8efc0,#54c6a0)!important}
+ .go-card .path-button{background:linear-gradient(100deg,#e7d5a1,#b79554)!important}
+ .adventure-card button{background:linear-gradient(100deg,#e8c77e,#c58a58)!important;color:#24172c!important;border:0!important;font-weight:700!important}
+ #learnFirst{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ #guest{background:linear-gradient(100deg,#637edc,#9566ce);border:0;font-weight:700}
+ .offer-flyer{position:fixed;z-index:1000;pointer-events:none;font-size:30px;filter:drop-shadow(0 0 10px #ffd66e);transition:transform .72s cubic-bezier(.2,.85,.25,1),opacity .72s ease;will-change:transform,opacity}\n #gatePanel{text-align:center;border-color:#f4d17a88;background:radial-gradient(ellipse at 50% 0%,#66502e,#211936 60%,#0b0920)} .gate-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0} .gate-slots button{min-height:90px;border:1px solid #e8c77e88;background:linear-gradient(145deg,#d8ae5a25,#ffffff0a);font-weight:700} .gate-slots button:disabled{opacity:.55} @media(max-width:560px){.gate-slots{grid-template-columns:1fr}}
+ #academyWorld{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+ #academyWorld button{flex:1;min-width:150px;margin:0;padding:12px;background:#ffffff0d;border:1px solid #ffffff25}
+ #academyWorld button.active{background:linear-gradient(120deg,#8a68c9,#5b4d91);border-color:#f1d18a;box-shadow:0 0 18px #c9a7ff35}
+ #academyProgress{height:8px;background:#ffffff1c;border-radius:10px;overflow:hidden;margin:12px 0 18px}
+ #academyProgress i{display:block;height:100%;background:linear-gradient(90deg,#e8bd6d,#bd8cff);transition:width .35s}
+ #academyStudy,#academyQuizBox{padding:22px;background:linear-gradient(145deg,#ffffff12,#ffffff05);border:1px solid #ffffff25;border-radius:18px;min-height:270px}
+ #academyLessonName{font:600 25px Georgia,serif;color:#ffe2b8;margin:8px 0}
+ #academyExplain{font-size:16px;line-height:1.8;color:#e8e0ff}
+ #academyCode{padding:16px;background:#070517;border-left:3px solid #e7bb70;border-radius:10px;color:#c9f2ff;white-space:pre-wrap;overflow:auto}
+ #academyTip{padding:12px 15px;border-radius:10px;background:#e6bd6b14;color:#f3dcae;line-height:1.7}
+ #academyAnswers{display:grid;grid-template-columns:1fr;gap:10px}
+ #academyAnswers button{margin:0;text-align:left}#academyAnswers button:disabled{opacity:1}
+ #academyFeedback{min-height:45px;color:#ffe0a8;line-height:1.6}
+ #academyNext{background:linear-gradient(100deg,#d7b36d,#a875c9);color:#21152a;border:0;font-weight:700}
+ @media(max-width:600px){.start-choices{grid-template-columns:1fr}.choice-card{min-height:0}#academy{padding:16px}#academyStudy,#academyQuizBox{padding:16px}}
+ @media(max-width:560px){#academy .academy-grid{grid-template-columns:1fr} #academy{padding:16px}}
+ #banner{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:.4s;pointer-events:none;width:94vw;text-shadow:0 2px 12px #000}
+ #banner.on{opacity:1;transform:translate(-50%,0)} #banner b{display:block;font:600 34px Georgia,serif;color:#ffe2b8} #banner span{font-size:17px}
+ #book h3{margin:14px 0 2px;color:#ffc9a8} #book p{margin:0;white-space:pre-line}
+ button:disabled{opacity:.4}
+ #tip{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#0e0b26c0;border-radius:30px;padding:8px 20px;text-align:center;width:max-content;max-width:94vw}
+ #tip:empty{display:none}
+ .lesson-kicker{font-size:11px;letter-spacing:.16em;color:#bda6ff;font-weight:700;margin-bottom:8px}
+ #puzzle{width:min(650px,94vw);padding:26px}
+ #learnStage>p{font-size:16px;color:#e8e0ff;line-height:1.75}
+ .lesson-note{padding:14px 16px;margin:18px 0;background:#a78bfa16;border:1px solid #c5a8ff40;border-radius:12px}
+ .lesson-note b{color:#ffe2b8}.lesson-note p{margin:5px 0 0;color:#ddd4f5}
+ .challenge-intro{color:#c9c0e4}
+ button.primary{background:linear-gradient(100deg,#d6a75c,#a96acb);color:#20152e;border:0;font-weight:700}
+ button.quiet{background:transparent;color:#bfb5d8;border-color:#ffffff20;font-size:13px;padding:7px 12px}
+ #msg{color:#ffe0a8;min-height:24px}
+ #lesson,#msg{white-space:pre-line} pre{background:#070517;border-left:3px solid #ffb38a;padding:12px 14px;border-radius:8px;overflow:auto;color:#c9f2ff}
+ input{width:100%;padding:11px;background:#070517;color:#fff;border:1px solid #ffffff33;border-radius:10px;font:inherit}
+ button,a.btn{display:inline-block;margin:10px 8px 0 0;padding:10px 18px;background:#ffffff1c;color:#fff;border:1px solid #ffffff30;border-radius:10px;cursor:pointer;text-decoration:none;font:inherit}
+ button:hover,a.btn:hover{background:#ffffff33}
+ #guest,#check,#again{background:linear-gradient(90deg,#ff8f6b,#c85cf0);border:0;font-weight:600}
+ small{color:#bdb3e0}
+ 
+/* Immersive learning studio */
+#learningStudio{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(ellipse at 12% 10%,#234c4a 0,transparent 35%),radial-gradient(ellipse at 90% 0%,#554079 0,transparent 38%),linear-gradient(135deg,#090f20,#11172d 55%,#17112b);padding:28px clamp(14px,4vw,56px);color:#f7f2ff}
+#learningStudio[hidden]{display:none!important}
+.ls-shell{max-width:1320px;margin:auto}.ls-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.ls-brand{display:flex;align-items:center;gap:13px}.ls-gem{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#b8f0c9,#d6b6ff);display:grid;place-items:center;color:#17243a;font-size:25px;box-shadow:0 0 35px #a7e8ce55}
+.ls-eyebrow{font-size:11px;letter-spacing:.22em;color:#a9d9c4;font-weight:800}.ls-top h2{font:700 22px/1.2 Georgia;margin:4px 0;color:#fff;text-shadow:none}
+.ls-exit{background:#ffffff12;border:1px solid #ffffff25;border-radius:30px;padding:10px 18px}
+.ls-hero{margin:34px 0 24px;display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:stretch}
+.ls-hero-copy{padding:clamp(22px,4vw,42px);border:1px solid #ffffff1d;border-radius:28px;background:linear-gradient(130deg,#ffffff12,#ffffff04);backdrop-filter:blur(15px)}
+.ls-hero h1{font:700 clamp(32px,5vw,58px)/1.02 Georgia;margin:12px 0;background:linear-gradient(90deg,#fff2c8,#c8f5db,#d9c5ff);color:transparent;background-clip:text}
+.ls-hero p{color:#c9cce0;max-width:650px;font-size:16px;line-height:1.7}
+.ls-stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}.ls-stat{padding:12px 16px;border:1px solid #ffffff1b;border-radius:14px;background:#ffffff0b;min-width:105px}.ls-stat b{display:block;font:700 22px Georgia;color:#fff}.ls-stat span{font-size:11px;color:#aeb6cc;letter-spacing:.1em}
+.ls-art{min-height:250px;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(150deg,#254d47,#28325b 55%,#5c426f);border:1px solid #ffffff22;display:grid;place-items:center}
+.ls-art:before,.ls-art:after{content:"";position:absolute;border-radius:50%;filter:blur(2px)}.ls-art:before{width:220px;height:220px;background:#9df1c444;top:-65px;right:-35px}.ls-art:after{width:160px;height:160px;background:#d9b6ff44;bottom:-55px;left:-35px}
+.ls-orbit{width:180px;height:180px;border:1px solid #e6e7ff66;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 60px #9de6d544;animation:lsFloat 7s ease-in-out infinite;position:relative}
+.ls-orbit:before,.ls-orbit:after{content:"";position:absolute;border:1px solid #ffffff35;border-radius:50%;inset:18px;transform:rotateX(65deg) rotate(35deg)}.ls-orbit:after{inset:-15px;transform:rotateX(70deg) rotate(-30deg)}
+.ls-orbit span{font-size:76px;filter:drop-shadow(0 10px 25px #0008)}
+@keyframes lsFloat{50%{transform:translateY(-10px) rotate(5deg)}}
+.ls-main{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.ls-side,.ls-content{border:1px solid #ffffff1d;border-radius:24px;background:#ffffff09;backdrop-filter:blur(12px)}
+.ls-side{padding:18px;position:sticky;top:15px}.ls-side h3{font:600 17px Georgia;color:#f6e6bc;margin:4px 0 14px}
+.ls-unit{width:100%;display:flex;align-items:center;gap:12px;text-align:left;margin:7px 0;padding:12px;border-radius:14px;background:#ffffff07;border:1px solid transparent;color:#e8e7f4}
+.ls-unit.active{background:linear-gradient(100deg,#83cfa522,#bfa2ff20);border-color:#b7e6d466}.ls-unit .num{width:30px;height:30px;border-radius:10px;background:#ffffff12;display:grid;place-items:center;color:#c7e9d6;font-weight:800}
+.ls-unit small{display:block;color:#a8aec3;font-size:11px}.ls-content{padding:clamp(18px,3vw,34px);min-height:540px}
+.ls-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #ffffff1b;padding-bottom:15px;margin-bottom:24px}
+.ls-tab{margin:0!important;border-radius:30px!important;padding:9px 18px!important;background:#ffffff08!important;border:1px solid #ffffff20!important;color:#d6d5e5!important}
+.ls-tab.active{background:linear-gradient(100deg,#a4e7c1,#c9b3f4)!important;color:#172136!important;border:0!important;font-weight:800}
+.ls-label{font-size:11px;letter-spacing:.17em;color:#a9d9c4;font-weight:800}.ls-content h2{font:700 clamp(25px,3vw,36px) Georgia;color:#fff;text-shadow:none;margin:8px 0 14px}
+.ls-desc{color:#c8cadd;line-height:1.8;font-size:16px;max-width:850px}
+.ls-example{margin:22px 0;padding:20px;border-radius:18px;background:linear-gradient(120deg,#070d1b,#111a2b);border:1px solid #a8d9c433;position:relative;overflow:hidden}
+.ls-example:before{content:"CODE LAB";position:absolute;right:17px;top:13px;font-size:10px;letter-spacing:.2em;color:#657e8d}
+.ls-example pre{margin:12px 0 0;background:transparent;border:0;padding:0;color:#d8f4df;font:14px/1.8 ui-monospace,monospace}
+.ls-callout{padding:16px 18px;border-radius:16px;background:#d8c18b12;border:1px solid #e8d59c35;color:#e8dfc8;line-height:1.7}
+.ls-action{background:linear-gradient(100deg,#a9e7c2,#d1baff)!important;color:#182337!important;border:0!important;font-weight:800!important;border-radius:30px!important;padding:12px 22px!important}
+.ls-quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}.ls-quiz-options button{margin:0;text-align:left;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff25;padding:15px}
+.ls-quiz-options button.correct{border-color:#83e5b2;background:#5bcf8b22}.ls-quiz-options button.wrong{border-color:#ff9c9c;background:#ff797922}
+.ls-feedback{min-height:48px;color:#f4dfa7;line-height:1.6}.ls-progress{height:8px;border-radius:20px;background:#ffffff18;overflow:hidden;margin:12px 0 20px}.ls-progress i{display:block;height:100%;background:linear-gradient(90deg,#8ee5b8,#c6a6ff);width:0;transition:width .4s}
+.ls-bottom{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:26px}
+@media(max-width:850px){.ls-hero{grid-template-columns:1fr}.ls-art{min-height:170px}.ls-main{grid-template-columns:1fr}.ls-side{position:static}.ls-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ls-unit{margin:0}}
+@media(max-width:520px){#learningStudio{padding:15px}.ls-quiz-options{grid-template-columns:1fr}.ls-content{min-height:0}.ls-stats{gap:7px}.ls-stat{flex:1;min-width:80px}}
+
+#learningStudio{position:fixed;inset:0;z-index:40;overflow:auto;background:#111a19;color:#f7f0e3}
+.ls-shell{max-width:1200px;margin:auto;padding:22px}.ls-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.ls-top h2{font-size:18px;letter-spacing:.15em}.ls-eyebrow{font-size:10px;letter-spacing:.2em;color:#e0c486;font-weight:800}
+.ls-exit,.ls-back{background:#ffffff12;border:1px solid #ffffff38;color:#fff1d8;border-radius:12px;padding:11px 16px;cursor:pointer}
+.ls-map-hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:28px 0 18px}.ls-map-hero h1{font-size:clamp(30px,5vw,52px);margin:8px 0;color:#fff4e1}.ls-map-hero p{max-width:610px;color:#d1cabb;line-height:1.65}
+.ls-map-stats{display:flex;gap:9px}.ls-map-stat{padding:10px 14px;background:#ffffff0d;border:1px solid #ffffff20;border-radius:12px}.ls-map-stat b{display:block;font-size:22px;color:#f3d394}.ls-map-stat span{font-size:9px;letter-spacing:.12em;color:#c8c0b3}
+.ls-world-map{height:620px;position:relative;overflow:hidden;border-radius:25px;border:1px solid #ffffff30;background:radial-gradient(ellipse at 16% 22%,#78976b99,transparent 27%),radial-gradient(ellipse at 82% 70%,#d5b76b55,transparent 27%),linear-gradient(145deg,#203d34,#25382f 50%,#464533)}
+.ls-world-map.go{background:radial-gradient(ellipse at 18% 20%,#a58b6877,transparent 28%),radial-gradient(ellipse at 80% 74%,#d9b36a66,transparent 27%),linear-gradient(145deg,#51483a,#3b4038 50%,#292e2c)}
+.ls-world-map:before{content:"";position:absolute;inset:0;opacity:.3;background-image:radial-gradient(#e8d6a5 1px,transparent 1px);background-size:40px 40px}
+.ls-map-water{position:absolute;inset:0;opacity:.23;background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 55px,#9ab5a04d 56px 58px,transparent 59px 105px)}
+.ls-map-path{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ls-map-path path{fill:none;stroke:#ead4a1;stroke-width:1.1;stroke-dasharray:2.5 1.7;opacity:.8}
+.ls-map-title{position:absolute;top:18px;left:22px;font-size:11px;letter-spacing:.2em;color:#f3e5c7}.ls-map-subtitle{position:absolute;top:40px;left:22px;font-size:12px;color:#d5c9b0}
+.ls-location{position:absolute;transform:translate(-50%,-50%);width:125px;border:0;background:none;color:#fff;text-align:center;cursor:pointer;z-index:2}.ls-location:disabled{opacity:.48;filter:grayscale(1);cursor:not-allowed}
+.ls-landmark{display:grid;place-items:center;width:75px;height:67px;margin:auto auto 6px;filter:drop-shadow(0 8px 6px #0008);transition:.25s}.ls-location:not(:disabled):hover .ls-landmark{transform:translateY(-7px) scale(1.1)}.ls-landmark span{font-size:42px}
+.ls-location-label{display:block;font-size:11px;font-weight:800;text-shadow:0 2px 5px #000;white-space:nowrap}.ls-location-state{display:inline-block;margin-top:4px;padding:3px 8px;border-radius:20px;background:#101b;color:#f2dba8;font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+.ls-location.current .ls-landmark{filter:drop-shadow(0 0 13px #ffdc8c)}.ls-location.current .ls-landmark:after{content:"";position:absolute;width:70px;height:70px;border:1px solid #ffe2a0;border-radius:50%;animation:mapPulse 1.7s infinite}
+@keyframes mapPulse{to{transform:scale(1.5);opacity:0}}
+.ls-map-legend{display:flex;gap:18px;flex-wrap:wrap;padding:14px 4px;color:#ccc3b4;font-size:11px}.ls-map-legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e6c47e;margin-right:7px}
+.ls-lesson-screen{position:fixed;inset:0;z-index:5;background:#101719f5;backdrop-filter:blur(13px);overflow:auto;padding:24px}
+.ls-lesson-card{max-width:900px;margin:20px auto;background:linear-gradient(145deg,#2d3a32,#1b2425);border:1px solid #d5bd8b66;border-radius:23px;overflow:hidden;box-shadow:0 25px 90px #000b}
+.ls-lesson-head{padding:24px 30px;background:linear-gradient(110deg,#536849,#705a3d);display:flex;justify-content:space-between;align-items:center}.ls-lesson-head h2{margin:7px 0;color:#fff4df;font-size:clamp(25px,4vw,38px)}
+.ls-lesson-body{padding:26px 30px}.ls-lesson-desc{color:#e4ddce;line-height:1.75;font-size:15px}
+.ls-codebox{margin:18px 0;background:#101719;border:1px solid #ffffff25;border-radius:14px;overflow:hidden}.ls-codebox label{display:block;padding:10px 15px;color:#d8bd83;font-size:10px;letter-spacing:.16em;border-bottom:1px solid #ffffff20}.ls-codebox pre{margin:0;padding:18px;color:#bde4c1;white-space:pre-wrap;line-height:1.65;font:14px/1.65 ui-monospace,monospace}
+.ls-tip{padding:15px 18px;border-left:3px solid #d8b56e;background:#ffffff0b;color:#eee3d0;line-height:1.65;border-radius:0 12px 12px 0}
+.ls-challenge{margin-top:22px;padding:21px;border:1px solid #d4b87966;background:#d6b56a0c;border-radius:17px}.ls-challenge h3{margin:7px 0 10px;color:#f8e6c2;font-size:21px}.ls-challenge p{color:#ded5c5;line-height:1.6}
+.ls-answer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0}.ls-answer{background:#ffffff0b;border:1px solid #ffffff2b;border-radius:11px;padding:13px;color:#f7f1e6;text-align:left;cursor:pointer}.ls-answer:hover{border-color:#e3c47d;background:#d9b86c20}.ls-answer.correct{border-color:#7ec58c;background:#285b3b88}.ls-answer.wrong{border-color:#d98a80;background:#67342e88}
+.ls-feedback{min-height:26px;color:#e9ce91;font-size:13px}.ls-reward{padding:20px;text-align:center;background:#c4a35a16;border:1px solid #c9ab6c77;border-radius:16px;color:#f6e7c7;margin-top:12px}.ls-reward strong{display:block;font-size:24px;margin:8px}
+.ls-lesson-actions{display:flex;justify-content:space-between;gap:12px;margin-top:20px}.ls-primary{border:0;border-radius:12px;padding:13px 19px;background:linear-gradient(110deg,#d5b16a,#f0d9a3);color:#29251e;font-weight:800;cursor:pointer}.ls-primary:disabled{opacity:.4;cursor:not-allowed}.ls-secondary{border:1px solid #ffffff35;border-radius:12px;padding:12px 17px;background:#ffffff0b;color:#eee5d4;cursor:pointer}
+@media(max-width:700px){.ls-shell{padding:14px}.ls-map-hero{display:block}.ls-map-stats{margin:12px 0}.ls-world-map{height:720px}.ls-location{width:94px}.ls-landmark{width:60px}.ls-landmark span{font-size:32px}.ls-location-label{font-size:9px}.ls-lesson-screen{padding:10px}.ls-lesson-head,.ls-lesson-body{padding:19px}.ls-answer-grid{grid-template-columns:1fr}}
+
+/* Touch controls appear only on touch-first devices while the adventure is active. */
+.touch-controls{position:fixed;left:14px;right:14px;bottom:16px;z-index:24;display:none;align-items:flex-end;justify-content:space-between;pointer-events:none;user-select:none}
+.touch-pad{display:grid;gap:5px;justify-items:center}.touch-pad>div{display:flex;gap:5px}
+.touch-controls button{width:49px;height:49px;border:1px solid #f1d49a88;border-radius:15px;background:linear-gradient(145deg,#2a2348e8,#0e0b26e8);color:#fff0cb;font-size:19px;font-weight:800;box-shadow:0 5px 18px #0008;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+.touch-controls .touch-run{width:68px;height:68px;border-radius:50%;background:linear-gradient(145deg,#a66b36,#5a2d38);font-size:13px;letter-spacing:.08em}
+.touch-controls button:active{transform:scale(.94);background:#8b5b48}
+@media (pointer:coarse){.touch-controls:not([hidden]){display:flex}}
+@media(max-width:600px){#hud{left:8px;right:8px;top:8px;padding:7px 9px;gap:7px;font-size:11px}#tip{left:8px;right:8px;bottom:104px;font-size:12px}.panel{padding:17px 16px}}
+ 
+ /* Iron-wheel impact: translucent red veil with the emergency code panel above it. */
+ #relicRiddle.wheel-danger{z-index:26!important;background:linear-gradient(155deg,rgba(94,7,15,.96),rgba(35,7,16,.94));border:1px solid #ff7777aa;box-shadow:0 0 0 1px #ff333344,0 0 48px #cf102c99,inset 0 0 34px #ff263522}
+ #relicRiddle.wheel-danger h2{color:#ffe1dd;text-shadow:0 0 20px #ff243c99}
+ #relicRiddle.wheel-danger .lesson-kicker{color:#ffaaa6}
+ #relicRiddle.wheel-danger #relicQuestion{color:#fff0ed}
+ #relicRiddle.wheel-danger #relicFeedback{color:#ffc1ba;font-weight:700}
+ #relicRiddle.wheel-danger #relicAnswers button{background:linear-gradient(110deg,#5b1825,#35121e);border:1px solid #ff8e8e66;color:#fff4f0}
+ #relicRiddle.wheel-danger #relicAnswers button:hover{background:linear-gradient(110deg,#822331,#4a1420);border-color:#ffb0a8}
+</style>
 </head>
 <body>
-  <main id="world" aria-label="Mountain library 3D environment"></main>
-  <header class="hud">
-    <div class="brand"><span class="crest" aria-hidden="true">✦</span><div><small>THE WORLD BEYOND</small><strong>Mountain Library</strong></div></div>
-    <nav aria-label="Library controls">
-      <button id="directory">Reading path <kbd>M</kbd></button>
-      <button id="language">Python / Go</button>
-      <button id="outside" hidden>Outside</button>
-    </nav>
-  </header>
-  <section class="caption" aria-live="polite">
-    <div class="eyebrow" id="location">MOUNTAIN PATH</div>
-    <h1 id="place">The Library</h1>
-    <p id="hint">Walk along the path to the entrance.</p>
-    <button id="action" class="primary" hidden>Enter library <kbd>3</kbd></button>
-  </section>
-  <aside class="controls"><span><kbd>W A S D</kbd> Walk</span><span>Drag to look</span><span><kbd>E</kbd> Read</span></aside>
-  <div class="touchpad" aria-label="Movement controls">
-    <button data-move="w" aria-label="Forward">▲</button><button data-move="a" aria-label="Left">◀</button>
-    <button data-move="s" aria-label="Back">▼</button><button data-move="d" aria-label="Right">▶</button>
+<canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
+<link rel="stylesheet" href="workshop.css?v=2">
+<link rel="stylesheet" href="library.css?v=2">
+<button id="libraryDoorInteract" type="button" hidden>Enter Reading Library · E</button>
+<button id="workshopInteract" type="button" hidden>Interact · E</button>
+<dialog id="workshopDialog" aria-labelledby="workshopTitle"></dialog>
+<dialog id="workshopTutorial" aria-labelledby="tutorialTitle">
+ <div class="wk-head"><span>SUNWATER WORKSHOP · FIELD GUIDE</span></div>
+ <h2 id="tutorialTitle">Your mission: Restore the ancient waterwheel.</h2>
+ <p>Follow the golden trail to the waterwheel console. Press E or select the interaction button when you are nearby.</p>
+ <div class="wk-controls">
+  <span><kbd>W</kbd> Move forward</span><span><kbd>S</kbd> Move backward</span>
+  <span><kbd>A</kbd> Move left</span><span><kbd>D</kbd> Move right</span>
+  <span><kbd>Mouse</kbd> Drag to look around</span><span><kbd>E</kbd> Interact</span>
+ </div>
+ <p>Complete the five learning stages in Go or Python, then follow the prism waypoint to claim your discovery. Use the on-screen controls on touch devices.</p>
+ <button id="tutorialStart" type="button">Start exploring →</button>
+</dialog>
+<div id="workshopNavigation" hidden>
+ <div id="consoleMarker" class="wk-marker" hidden></div>
+ <div id="prismMarker" class="wk-marker" hidden></div>
+</div>
+<button id="workshopHelp" type="button" hidden>Field guide</button>
+<div id="hud" hidden><span id="hudLabel">Gates</span> <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="perfToggle" type="button" aria-controls="performancePanel">FPS</button><button id="exitGame">Exit to worlds</button> </div>
+<div id="companionKeyHud" hidden aria-live="polite"><span class="key-hud-icon">🔑</span><span class="key-hud-label"></span></div>
+<div id="performancePanel" hidden role="status" aria-live="polite"><strong>PERFORMANCE MONITOR</strong><span id="performanceStats">Waiting for the first frame…</span></div>
+<div id="banner"></div>
+
+<div id="tip" aria-live="polite"></div>
+<div id="touchControls" class="touch-controls" hidden aria-label="Touch movement controls">
+ <div class="touch-pad"><button type="button" data-key="KeyW" aria-label="Move forward">▲</button><div><button type="button" data-key="KeyA" aria-label="Move left">◀</button><button type="button" data-key="KeyS" aria-label="Move backward">▼</button><button type="button" data-key="KeyD" aria-label="Move right">▶</button></div></div>
+ <button type="button" class="touch-run" data-key="ShiftLeft" aria-label="Run">RUN</button>
+</div>
+
+
+<div id="start" class="panel">
+ <div class="start-mark" aria-hidden="true"><span class="crest"></span></div><h2>The World Beyond</h2>
+ <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
+ <p id="loading">Building the world...</p>
+ <section class="workshop-entry"><div><strong>Sunwater Workshop</strong><br><small>Explore a connected courtyard and restore its waterwheel through code.</small></div><button id="workshopStart" disabled>Explore the workshop →</button></section>
+ <div class="start-choices">
+  <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, flower gardens and fountains. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
+  
+ </div>
+ <p><small>Learning Path opens Mountain Library. Challenge Path opens the original adventure.</small></p>
+ <input id="addr" hidden placeholder="g1..." autocomplete="off"><p id="startMsg" hidden></p><button id="enter" hidden disabled>Enter and save my progress</button>
+ <p><small>W A S D / arrows to move · Drag to look · Shift to run · H for a clue · Esc to go back.</small></p>
+</div>
+
+<section id="learningStudio" hidden>
+ <div class="ls-shell">
+  <header class="ls-top"><div class="ls-brand"><div class="ls-gem">✦</div><div><div class="ls-eyebrow">THE WORLD BEYOND · ACADEMY</div><h2 id="lsLanguageName">PYTHON LEARNING ATELIER</h2></div></div><nav class="ls-library-actions"><button class="ls-exit" id="lsLibrary" data-open-library="python">Open 3D library</button> <button class="ls-exit" id="lsExit">← Back to worlds</button></nav></header>
+  <section class="ls-hero"><div class="ls-hero-copy"><div class="ls-eyebrow">YOUR NEXT LEVEL STARTS HERE</div><h1>Learn it.<br>Build it. Master it.</h1><p id="lsHeroText">A beautifully guided coding journey. Explore bite-sized lessons, experiment with code, test your thinking and watch your skills grow.</p><div class="ls-stats"><div class="ls-stat"><b id="lsDone">0/8</b><span>LESSONS DONE</span></div><div class="ls-stat"><b id="lsXp">0</b><span>XP EARNED</span></div><div class="ls-stat"><b id="lsStreak">0</b><span>QUIZ STARS</span></div></div></div><div class="ls-art"><div class="ls-orbit"><span id="lsEmblem">🐍</span></div></div></section>
+  <div class="ls-main"><aside class="ls-side"><div class="ls-eyebrow">YOUR CURRICULUM</div><h3>Choose a chapter</h3><div class="ls-progress"><i id="lsProgress"></i></div><div id="lsUnits" class="ls-units"></div></aside>
+   <main class="ls-content"><div class="ls-tabs"><button class="ls-tab active" data-tab="learn">✧ Learn</button><button class="ls-tab" data-tab="practice">⌘ Practice</button><button class="ls-tab" data-tab="quiz">✦ Quick quiz</button></div><div id="lsLessonView"></div><div class="ls-bottom"><button id="lsPrev">← Previous</button><button id="lsNext" class="ls-action">Continue →</button></div></main>
   </div>
-  <dialog id="panel" aria-labelledby="panelTitle">
-    <div class="panel-head"><span class="eyebrow" id="panelKicker">READING LIBRARY</span><button id="close" aria-label="Close">×</button></div>
-    <div id="panelBody"></div>
-  </dialog>
-  <div id="loading" role="status">Preparing the mountain library…</div>
-  <script type="module" src="./mountain-app.js?v=1"></script>
+ </div>
+</section>
+<div id="difficulty" class="panel" role="dialog" aria-modal="true" hidden><h2>Choose Your Challenge</h2><p>Pick the difficulty for your coding adventure.</p><button id="beginnerChallenge" class="primary">🌷 Beginner</button><button id="advancedChallenge" class="primary">💎 Adventurous</button><br><button id="difficultyClose" class="quiet">Back</button></div>
+
+<div id="win" class="panel" role="dialog" aria-modal="true" hidden>
+ <div class="treasure-art" aria-hidden="true">✧ 💎 ✧</div>
+ <h2>The World Beyond is yours</h2>
+ <p><b>THE TREASURE HAS BEEN FOUND</b></p>
+ <p>You crossed all eight realms, solved every seal and reached the royal treasure garden.</p>
+ <p id="winGoldLine">Gold collected: <b id="score"></b></p>
+ <p><small>You explored the realms, solved their trials and reached the final treasure.</small></p>
+ <div class="win-actions"><button id="skyJourney" class="primary">✦ Ascend to the Sky Citadel</button><button id="again">Play again</button><button id="exitWin">Back to worlds</button></div>
+</div>
+
+<div id="relicRiddle" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SECRET · CODE TRIAL</div><h2 id="relicTitle">A hidden discovery</h2><p id="relicQuestion"></p><div id="relicAnswers" class="academy-grid"></div><p id="relicFeedback" aria-live="polite"></p><button id="relicClose" class="quiet">Leave it for now</button></div>
+<div id="gatePanel" class="panel" role="dialog" aria-modal="true" hidden><div class="lesson-kicker">ROYAL SEAL · GOLDEN KEY</div><h2>Ancient Gate</h2><p>Your golden key is ready. Submit it to unlock the royal gate.</p><div class="gate-slots"><button id="slotOne" disabled>🔑 Golden key · Ready</button></div><p id="gateFeedback" aria-live="polite"></p><button id="gateSubmit" class="primary">Submit key &amp; open gate</button><button id="gateClose" class="quiet">Not yet</button></div>
+
+<div id="puzzle" class="panel" role="dialog" aria-modal="true" hidden>
+ <div class="lesson-kicker">REALM CHALLENGE · <span id="stageLabel">LEARN</span></div>
+ <h2 id="title"></h2>
+ <section id="learnStage">
+  <p id="lesson"></p>
+  <div class="lesson-note"><b>Remember</b><p id="lessonTakeaway"></p></div>
+  <button id="toChallenge" class="primary">I understand · Start challenge</button>
+ </section>
+ <section id="learningQuizStage" hidden><p id="learningQuizQuestion"></p><div id="learningQuizAnswers" class="academy-grid"></div><p id="learningQuizFeedback"></p><button id="learningQuizContinue" class="primary" hidden>Continue to next island</button></section>
+ <section id="challengeStage" hidden>
+  <p class="challenge-intro">Apply what you just learned. Read the code carefully and predict its output.</p>
+  <pre id="code"></pre>
+  <input id="answer" placeholder="Enter the output number" inputmode="numeric" autocomplete="off">
+  <p id="msg"></p>
+  <button id="check" class="primary">Check answer</button><button id="hintBtn">Show hint</button>
+  <p id="chain"></p>
+ </section>
+ <button id="close" class="quiet">Back to world</button>
+</div>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+
+<script src="chambers.js"></script>
+<script type="module" src="library.js?v=2"></script>
+<script type="module" src="game.js?v=20261225-library-door"></script>
+<script type="module">
+  function openMountainLearning(language) {
+    const url = new URL("./mountain-library.html", location.href);
+    url.searchParams.set("language", language);
+    url.searchParams.set("from", "learning");
+    location.assign(url.href);
+  }
+  document.getElementById("goStart").addEventListener("click", () => openMountainLearning("go"));
+  document.getElementById("pythonStart").addEventListener("click", () => openMountainLearning("python"));
+</script>
+<script>
+document.getElementById("perfToggle").addEventListener("click",()=>{
+  const panel=document.getElementById("performancePanel");
+  panel.hidden=!panel.hidden;
+});
+</script>
 </body>
 </html>
