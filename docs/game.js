@@ -716,15 +716,18 @@ function launchKeyToChest(index){
 }
 function beginGateUnlock(chapter){
   const lock=gateLocks[chapter];if(!lock)return;const keys=[];
-  const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
+  // The lock face is at z=.43. Keep the key's round bow outside by
+  // placing its centre forward; its toothed end alone reaches the keyhole.
+  const hole=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
+  const target=lock.localToWorld(new THREE.Vector3(0,-.02,.84));
   const hasCarriedKey=carriedKeyKind==="gold";
   const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;updateKeyBadge();
-  // Stand the key shaft perpendicular to the lock face: the toothed bit leads into
-  // the keyhole and the round bow stays outside, facing the player.
+  // The key model's shaft runs along Y: rotate it so the teeth point inward (-Z)
+  // and the round bow remains visibly outside (+Z).
   mesh.rotation.set(Math.PI/2,0,0);
   const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
   mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
-  gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
+  gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1100,turnDuration:620,phase:"slide",hole});
   state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","Your floating golden key glides into the ancient lock…");beep([523,659,784,988]);
 }
 
@@ -1265,7 +1268,8 @@ function frame(t) {
         // Seat the blue key against the front lock and twist it before the lid releases.
         anim.chest.model.attach(anim.mesh);
         // Point the key's toothed tail straight into the chest lock; keep its bow outside.
-        anim.mesh.position.set(0,.55,.755);anim.mesh.rotation.set(Math.PI/2,0,0);
+        // Keep the round bow outside the chest; only the toothed shaft reaches the keyhole.
+        anim.mesh.position.set(0,.55,1.16);anim.mesh.rotation.set(Math.PI/2,0,0);
         anim.phase="turn";anim.turnStarted=t;
         banner("Blue key accepted!","The key is seated in the chest lock…");
         beep([784,988,1175]);
@@ -1295,13 +1299,22 @@ function frame(t) {
     if(p>=1){chest.opening=false;chest.opened=true;state.open=false;beep([784,988,1175,1568,1760]);}
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
-    const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
-    anim.keys.forEach(({mesh,start,target,side})=>{mesh.position.lerpVectors(start,target,eased);mesh.rotation.y=Math.sin(p*Math.PI)*.08;});
-    if(p>=1){
-      const lift=Math.min(1,(elapsed-anim.duration)/430),shackle=anim.lock.userData.shackleGroup;
+    const anim=gateUnlockAnimations[ai],elapsed=t-anim.started;
+    const slide=Math.min(1,elapsed/anim.duration),slideEase=1-Math.pow(1-slide,3);
+    anim.keys.forEach(({mesh,start,target})=>{
+      mesh.position.lerpVectors(start,target,slideEase);
+      // The bow stays outside while the shaft slides straight into the keyhole.
+      mesh.rotation.set(Math.PI/2,0,0);
+      if(elapsed>=anim.duration){
+        const turn=Math.min(1,(elapsed-anim.duration)/anim.turnDuration);
+        mesh.rotation.z=turn*Math.PI*.72;
+      }
+    });
+    if(elapsed>=anim.duration){
+      const lift=Math.min(1,(elapsed-anim.duration-anim.turnDuration)/430),shackle=anim.lock.userData.shackleGroup;
       if(shackle){shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;}
     }
-    if(elapsed>anim.duration+650){anim.keys.forEach(k=>disposeTransientKey(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
+    if(elapsed>anim.duration+anim.turnDuration+650){anim.keys.forEach(k=>disposeTransientKey(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
