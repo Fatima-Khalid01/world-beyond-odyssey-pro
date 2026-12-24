@@ -637,7 +637,7 @@ function applyKeyFinish(key,kind="gold"){
  const blue=kind==="chest"||kind==="blue";
  const grey=kind==="first"||kind==="chest";
  const main=grey?0x92999f:(blue?0x168fff:0xffc64b);
- const glow=grey?0x303840:(blue?0x087dff:0x9a5708);
+ const glow=grey?0x303840:(blue?0x087dff:0xffc52e);
  const goldFinishRoughness=.16;
  key.traverse(node=>{
   if(!node.isMesh)return;
@@ -647,7 +647,7 @@ function applyKeyFinish(key,kind="gold"){
    if("metalness" in m)m.metalness=.94;
    if("roughness" in m)m.roughness=grey ? .2 : goldFinishRoughness;
    if(m.emissive)m.emissive.setHex(glow);
-   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.28;
+   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.48;
    if("envMapIntensity" in m)m.envMapIntensity=1.8;
    if("clearcoat" in m&&!grey)m.clearcoat=.9;
    if("clearcoatRoughness" in m&&!grey)m.clearcoatRoughness=.12;
@@ -659,21 +659,30 @@ function applyKeyFinish(key,kind="gold"){
  return key;
 }
 function addRoyalKeyDetails(key){
-  const trim=new THREE.MeshStandardMaterial({color:0xffdf91,metalness:1,roughness:.19,emissive:0x5a3108,emissiveIntensity:.16});
-  const gem=new THREE.MeshPhysicalMaterial({color:0x8c62d5,metalness:.28,roughness:.12,clearcoat:1,clearcoatRoughness:.06,emissive:0x281047,emissiveIntensity:.24});
-  // Two fine collars make the long blade look crafted rather than plain.
+  const trim=new THREE.MeshStandardMaterial({color:0xffdf91,metalness:1,roughness:.19,emissive:0x6b4108,emissiveIntensity:.2});
+  // Fine golden collars give the shaft a crafted royal finish.
   for(const x of [.025,.105]){
     const band=new THREE.Mesh(new THREE.TorusGeometry(.073,.012,8,20),trim);
     band.rotation.y=Math.PI/2;band.position.set(x,0,0);key.add(band);
   }
-  // A small violet jewel sits on the upper edge of the round bow, leaving its opening clear.
-  const jewel=new THREE.Mesh(new THREE.OctahedronGeometry(.052,1),gem);
-  jewel.position.set(-.125,.166,.012);jewel.scale.set(.9,1.12,.72);key.add(jewel);
-  const prongGeometry=new THREE.SphereGeometry(.014,7,5);
-  for(const z of [-.034,.034]){
-    const prong=new THREE.Mesh(prongGeometry,trim);
-    prong.position.set(-.125,.205,z);key.add(prong);
+  return key;
+}
+function addRoyalKeyGlow(key){
+  // Warm tiny fireflies like the grey key's glow; no square sprites or white panels.
+  const positions=[];
+  for(let n=0;n<10;n++){
+    const a=n*2.399963229728653,r=.39+(n%3)*.12;
+    positions.push(Math.cos(a)*r,Math.sin(n*1.71)*.22+.08,Math.sin(a)*r*.62);
   }
+  const sparks=new THREE.Points(
+    new THREE.BufferGeometry(),
+    new THREE.PointsMaterial({color:0xffd45c,size:.095,transparent:true,opacity:.92,depthWrite:false,sizeAttenuation:true})
+  );
+  sparks.geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  key.add(sparks);
+  const goldenLight=new THREE.PointLight(0xffd45c,1.85,3.8);
+  goldenLight.position.set(-.04,.12,.16);
+  key.add(goldenLight);
   return key;
 }
 function makeRoyalKey(kind="gold"){
@@ -686,7 +695,7 @@ function makeRoyalKey(kind="gold"){
  const center=bounds.getCenter(new THREE.Vector3());
  key.position.set(-center.x*.9/maxDim,-center.y*.9/maxDim,-center.z*.9/maxDim);
  applyKeyFinish(key,kind);
- if(kind==="gold")addRoyalKeyDetails(key);
+ if(kind==="gold"){addRoyalKeyDetails(key);addRoyalKeyGlow(key);}
  return key;
 }
 function lockInsertionQuaternion(lock=null){
