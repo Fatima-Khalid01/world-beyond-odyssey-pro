@@ -292,7 +292,7 @@ function buildIsland(i) {
 
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
-  const key = place("key", kx, 1.2, kz, 1.3); key.rotation.z = 0.3;
+  const key = place("key", kx, 1.2, kz, 1.3); applyKeyFinish(key,"gold"); key.rotation.z = 0.3;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
   const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
@@ -586,22 +586,36 @@ function showGatePanel(){
   $("gateSubmit").disabled=false;$("gateSubmit").textContent='Submit key & open gate';$("gatePanel").hidden=false;
 }
 
+function applyKeyFinish(key,kind="gold"){
+ const blue=kind==="chest"||kind==="blue";
+ const main=blue?0x168ee8:0xf4bd35;
+ const glow=blue?0x0756b8:0x9a5b08;
+ key.traverse(node=>{
+  if(!node.isMesh)return;
+  const finish=material=>{
+   const m=material.clone();
+   if(m.color)m.color.setHex(main);
+   if("metalness" in m)m.metalness=.94;
+   if("roughness" in m)m.roughness=.17;
+   if(m.emissive)m.emissive.setHex(glow);
+   if("emissiveIntensity" in m)m.emissiveIntensity=.34;
+   return m;
+  };
+  node.material=Array.isArray(node.material)?node.material.map(finish):finish(node.material);
+  node.castShadow=false;node.receiveShadow=false;
+ });
+ return key;
+}
 function makeRoyalKey(kind="gold"){
- const key=new THREE.Group();
- const chestKey=kind==="chest";
- const gold=new THREE.MeshStandardMaterial({color:chestKey?0x72e9ed:0xf0c46d,metalness:.92,roughness:.21,emissive:chestKey?0x075d69:0x65400e,emissiveIntensity:.2});
- const darkGold=new THREE.MeshStandardMaterial({color:chestKey?0x287f91:0xb77927,metalness:.86,roughness:.24});
- const gemMat=new THREE.MeshStandardMaterial({color:chestKey?0x9afaff:0xffe3a0,metalness:.48,roughness:.16,emissive:chestKey?0x0a8794:0x6a420c,emissiveIntensity:.48});
- const bow=new THREE.Mesh(new THREE.TorusGeometry(.255,.075,10,32),gold);bow.position.y=.43;key.add(bow);
- const innerBow=new THREE.Mesh(new THREE.TorusGeometry(.16,.022,7,24),darkGold);innerBow.position.set(0,.43,.035);key.add(innerBow);
- const centre=new THREE.Mesh(new THREE.OctahedronGeometry(.105,1),gemMat);centre.position.set(0,.43,.065);key.add(centre);
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.058,.075,.58,9),gold);shaft.position.y=.055;key.add(shaft);
- const shoulder=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),darkGold);shoulder.position.set(0,.12,0);shoulder.scale.set(1,.65,.8);key.add(shoulder);
- const shaftBandA=new THREE.Mesh(new THREE.TorusGeometry(.067,.016,6,16),darkGold);shaftBandA.position.y=.21;key.add(shaftBandA);
- const shaftBandB=new THREE.Mesh(new THREE.TorusGeometry(.067,.016,6,16),darkGold);shaftBandB.position.y=-.035;key.add(shaftBandB);
- const toothA=new THREE.Mesh(new THREE.BoxGeometry(.24,.105,.12),gold);toothA.position.set(.055,-.18,0);key.add(toothA);
- const toothB=new THREE.Mesh(new THREE.BoxGeometry(.19,.105,.12),darkGold);toothB.position.set(-.025,-.31,0);key.add(toothB);
- const toothGem=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),gemMat);toothGem.position.set(0,-.34,.025);key.add(toothGem);
+ // Reuse the exact grey key model so blue and gold keep its original structure.
+ const key=models.key?models.key.clone(true):new THREE.Group();
+ const bounds=new THREE.Box3().setFromObject(key);
+ const size=new THREE.Vector3();bounds.getSize(size);
+ const maxDim=Math.max(size.x,size.y,size.z,0.001);
+ key.scale.setScalar(.9/maxDim);
+ const center=bounds.getCenter(new THREE.Vector3());
+ key.position.set(-center.x*.9/maxDim,-center.y*.9/maxDim,-center.z*.9/maxDim);
+ applyKeyFinish(key,kind);
  return key;
 }
 function createCompanionKey(x,y,z,kind="gold"){
