@@ -1292,7 +1292,7 @@ function frame(t) {
     chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.035;
     chest.halo.material.opacity=.98-.36*p;
     chest.light.intensity=2.35-.55*p;
-    if(p>=1){chest.opening=false;chest.opened=true;state.open=false;banner("Treasure chest opened!","The lid is open! A golden key is waiting inside. Solve the next code riddle to claim the treasure.");beep([784,988,1175,1568,1760]);}
+    if(p>=1){chest.opening=false;chest.opened=true;state.open=false;beep([784,988,1175,1568,1760]);showTrial("boxReward",chest.index);}
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
