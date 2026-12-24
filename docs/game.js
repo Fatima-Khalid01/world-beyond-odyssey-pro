@@ -293,7 +293,7 @@ function buildIsland(i) {
 
   const side = i%2 ? 1 : -1;                                       // the hidden key
   const kx = side*6.4, kz = z + 13;
-  const key = place("key", kx, 1.2, kz, 1.3); applyKeyFinish(key,"gold"); key.rotation.z = 0.3;
+  const key = place("key", kx, 1.2, kz, 1.3); applyKeyFinish(key,"first"); key.rotation.z = 0;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
   const fireflyPositions=[];for(let n=0;n<12;n++){const a=n*2.399,r=.48+(n%3)*.16;fireflyPositions.push(Math.cos(a)*r,.9+Math.sin(n*1.71)*.34,Math.sin(a)*r);}
   const keyHalo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xffe58a,size:.14,transparent:true,opacity:.96,depthWrite:false,sizeAttenuation:true}));keyHalo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));keyHalo.position.set(kx,1.2,kz);scene.add(keyHalo);
@@ -332,7 +332,7 @@ function buildIsland(i) {
   const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
   for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
   const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
-  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.54);insideKey.position.set(0,.505,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
+  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.72);insideKey.position.set(0,.865,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
   // A thin floor ring marks the exact no-entry edge of the chest interaction space.
@@ -590,8 +590,9 @@ function showGatePanel(){
 
 function applyKeyFinish(key,kind="gold"){
  const blue=kind==="chest"||kind==="blue";
- const main=blue?0x168fff:0xffc52e;
- const glow=blue?0x087dff:0xffa900;
+ const grey=kind==="first"||kind==="chest";
+ const main=grey?0x92999f:(blue?0x168fff:0xffc52e);
+ const glow=grey?0x303840:(blue?0x087dff:0xffa900);
  key.traverse(node=>{
   if(!node.isMesh)return;
   const finish=material=>{
@@ -622,14 +623,14 @@ function makeRoyalKey(kind="gold"){
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
-  const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
+  const key=makeRoyalKey(chestKey?"first":kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
   // Tiny floating fireflies replace the solid circular halo around the key.
   const fireflyPositions=[];for(let n=0;n<9;n++){const a=n*2.399,r=.43+(n%3)*.13;fireflyPositions.push(Math.cos(a)*r,Math.sin(n*1.73)*.28+.12,Math.sin(a)*r);}
-  const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0x9eeeff:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
+  const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0xbfc6cc:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
   halo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));key.add(halo);
-  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0x9eeeff:0xfff1a1,transparent:true,opacity:1}));
+  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xe1e5e8:0xfff1a1,transparent:true,opacity:1}));
   sparkle.position.set(.34,.48,.05);key.add(sparkle);
-  const keyGlow=new THREE.PointLight(chestKey?0x28cfff:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
+  const keyGlow=new THREE.PointLight(chestKey?0xcbd2d8:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
   key.position.set(x,y,z);scene.add(key);return key;
 }
 function disposeTransientKey(key){
@@ -827,7 +828,7 @@ function answerTrial(choice){
     const chest=treasureChests[index];
     if(chest&&!chest.opened&&!chest.unlocking){
       chest.unlocking=true;launchKeyToChest(index);
-      banner("The first key is turning!","Your blue key is flying into the chest lock…");
+      banner("The first key is turning!","Your grey key is flying into the chest lock…");
       $("relicRiddle").hidden=true;pendingTrial=null;state.open=true;return;
     }
   }
@@ -1174,8 +1175,8 @@ function frame(t) {
   },null);
   const chestViewTarget=state.playing&&nearestChest&&nearestChest.distance<6.2?1:0;
   chestCameraBlend+=(chestViewTarget-chestCameraBlend)*Math.min(1,dt*2.8);
-  const cameraY=(cam.y||2.3)+chestCameraBlend*1.9;
-  const cameraPitch=cam.pitch+chestCameraBlend*.48;
+  const cameraY=(cam.y||2.3)+chestCameraBlend*.65;
+  const cameraPitch=cam.pitch-chestCameraBlend*.58;
   camera.position.set(cam.x,cameraY,cam.z);
   camera.rotation.set(cameraPitch,-cam.yaw,0);
   for(let ri=rewardKeyAnimations.length-1;ri>=0;ri--){
