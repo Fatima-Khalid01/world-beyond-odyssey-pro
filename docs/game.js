@@ -668,11 +668,18 @@ function getKeyBadgeWorldTarget(){
 }
 function launchRoyalKeyToHud(chest){
   if(!chest||!chest.insideKey)return;
-  // The golden key stays lying flat inside the open chest; it is never inserted or flown away.
+  // Keep the display key in the chest, while a second golden key rises out and flies to the Royal Key HUD.
   chest.insideKey.visible=true;
-  carriedKeyKind="gold";
+  carriedKeyKind="gold-flight";
   updateKeyBadge();
-  chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=performance.now();});
+  chest.model.updateMatrixWorld(true);
+  const mesh=createCompanionKey(0,0,0,"gold");
+  mesh.scale.setScalar(.48);
+  const start=chest.model.localToWorld(chest.insideKey.position.clone());
+  mesh.position.copy(start);
+  const control=start.clone().lerp(camera.position,.42);
+  control.y=Math.max(start.y,camera.position.y)+1.65;
+  rewardKeyAnimations.push({mesh,start,control,chest,started:performance.now(),duration:1750});
 }
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
