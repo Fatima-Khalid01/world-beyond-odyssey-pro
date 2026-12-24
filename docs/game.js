@@ -294,7 +294,8 @@ function buildIsland(i) {
   const kx = side*6.4, kz = z + 13;
   const key = place("key", kx, 1.2, kz, 1.3); applyKeyFinish(key,"gold"); key.rotation.z = 0.3;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
-  const keyHalo=add(new THREE.TorusGeometry(1.05,.045,8,32),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.82}),kx,.12,kz);keyHalo.rotation.x=Math.PI/2;
+  const fireflyPositions=[];for(let n=0;n<12;n++){const a=n*2.399,r=.48+(n%3)*.16;fireflyPositions.push(Math.cos(a)*r,.9+Math.sin(n*1.71)*.34,Math.sin(a)*r);}
+  const keyHalo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xffe58a,size:.14,transparent:true,opacity:.96,depthWrite:false,sizeAttenuation:true}));keyHalo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));keyHalo.position.set(kx,1.2,kz);scene.add(keyHalo);
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
@@ -330,7 +331,7 @@ function buildIsland(i) {
   const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
   for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
   const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
-  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.58,.02);insideKey.rotation.z=Math.PI/2;chestModel.add(insideKey);
+  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.49,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
   // A thin floor ring marks the exact no-entry edge of the chest interaction space.
@@ -621,8 +622,10 @@ function makeRoyalKey(kind="gold"){
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
   const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.52,.028,8,32),new THREE.MeshBasicMaterial({color:chestKey?0x28cfff:0xffc52e,transparent:true,opacity:.98}));
-  halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
+  // Tiny floating fireflies replace the solid circular halo around the key.
+  const fireflyPositions=[];for(let n=0;n<9;n++){const a=n*2.399,r=.43+(n%3)*.13;fireflyPositions.push(Math.cos(a)*r,Math.sin(n*1.73)*.28+.12,Math.sin(a)*r);}
+  const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0x9eeeff:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
+  halo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0x9eeeff:0xfff1a1,transparent:true,opacity:1}));
   sparkle.position.set(.34,.48,.05);key.add(sparkle);\n  const keyGlow=new THREE.PointLight(chestKey?0x28cfff:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
   key.position.set(x,y,z);scene.add(key);return key;
@@ -662,16 +665,11 @@ function getKeyBadgeWorldTarget(){
 }
 function launchRoyalKeyToHud(chest){
   if(!chest||!chest.insideKey)return;
-  chest.model.updateMatrixWorld(true);
-  const start=chest.insideKey.getWorldPosition(new THREE.Vector3());
-  chest.insideKey.visible=false;
-  carriedKeyKind="gold-flight";
+  // The golden key stays lying flat inside the open chest; it is never inserted or flown away.
+  chest.insideKey.visible=true;
+  carriedKeyKind="gold";
   updateKeyBadge();
-  const mesh=createCompanionKey(start.x,start.y,start.z,"gold");
-  mesh.scale.setScalar(.82);
-  const control=start.clone().lerp(camera.position,.48);
-  control.y+=1.15;
-  rewardKeyAnimations.push({mesh,start,control,chest,started:performance.now(),duration:1750});
+  chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=performance.now();});
 }
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
@@ -836,7 +834,7 @@ function answerTrial(choice){
     if(chest&&chest.opened&&!chest.rewardSolved){
       chest.rewardSolved=true;chest.rewardPrompted=false;state.keys.add(index);
       launchRoyalKeyToHud(chest);
-      banner("A royal treasure awakens!","Watch your golden key rise from the chest and enter the royal-key seal.");
+      banner("A royal treasure awakens!","Your golden key is resting inside the open chest. Collect the glowing coins!");
       beep([659,784,988,1175,1318,1568,1760]);
     }
   }
