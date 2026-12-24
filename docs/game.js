@@ -1543,7 +1543,7 @@ function frame(t) {
      const started=keyCollecting.get(i),fading=started!==undefined;
      const alreadyCollected=state.firstKeys.has(i);
      const active=!state.learning && i===state.solved && (!alreadyCollected||fading);
-     if(!active&&!fading){k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;continue;}
+     if(!active&&!fading){k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;return;}
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
      k.key.rotation.y=t/500;
      if(fading){
