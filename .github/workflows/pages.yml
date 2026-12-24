@@ -16,10 +16,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+          cache: false
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Validate game JavaScript syntax
-        run: node --check --input-type=module < docs/game.js
+      - name: Validate library
+        run: |
+          for file in docs/mountain-*.js; do node --check --input-type=module < "$file"; done
+          node --test tests/mountain.test.mjs
       - name: Upload game
         uses: actions/upload-pages-artifact@v3
         with:
