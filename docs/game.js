@@ -1,13 +1,14 @@
 // The World Beyond: a Three.js fantasy learning adventure with Go practice challenges.
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
+import { createWorkshop, createWorkshopUI } from "./workshop.js";
 
 const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
 const gateZ = i => -GAP*(i+1);
 const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0, wallTrialDone:false,
-  keys: new Set(), firstKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
+  keys: new Set(), firstKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, expedition:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
 let chestCameraBlend = 0;
 const keys = {};
@@ -97,7 +98,7 @@ const moon = add(new THREE.SphereGeometry(16, 24, 12), new THREE.MeshBasicMateri
 
 const seaGeo=new THREE.PlaneGeometry(900,900,24,24).rotateX(-Math.PI/2);
 const seaMaterial=new THREE.MeshStandardMaterial({color:0x174f50,roughness:.28,metalness:.18});
-seaMaterial.onBeforeCompile=shader=>{shader.uniforms.uSeaTime={value:0};seaMaterial.userData.shader=shader;shader.vertexShader="uniform float uSeaTime;\\n"+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\\ntransformed.y += sin(position.x*0.11+uSeaTime*0.9)*0.5+cos(position.z*0.09+uSeaTime*0.75)*0.5;");};
+seaMaterial.onBeforeCompile=shader=>{shader.uniforms.uSeaTime={value:0};seaMaterial.userData.shader=shader;shader.vertexShader="uniform float uSeaTime;\n"+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed.y += sin(position.x*0.11+uSeaTime*0.9)*0.5+cos(position.z*0.09+uSeaTime*0.75)*0.5;");};
 seaMaterial.customProgramCacheKey=()=>"odyssey-sea-wave-v1";
 const sea=add(seaGeo,seaMaterial,0,-11,0);
 
@@ -906,15 +907,25 @@ function move(dt) {
   }
   const limit = state.solved < N ? gateZ(state.solved)+4.6 : END-52;
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
-  cam.x = Math.max(-wide, Math.min(wide, x));
-  cam.z = Math.max(limit, Math.min(11, z));
+  if(state.expedition){
+    // Keep the side courtyard connected to the estate without allowing falls.
+    if(x>13.2&&z< -8.5){
+      if(cam.x>13.2)z=-8.5;
+      else x=13.2;
+    }
+    cam.x=Math.max(-8,Math.min(28.5,x));
+    cam.z=Math.max(END-52,Math.min(11,z));
+  }else{
+    cam.x=Math.max(-wide,Math.min(wide,x));
+    cam.z=Math.max(limit,Math.min(11,z));
+  }
   const now=performance.now();
-  for(const h of hazardWheels){
+  for(const h of state.expedition?[]:hazardWheels){
     if(!h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<1.65&&Math.abs(cam.x-h.rig.position.x)<1.75&&now>h.lastHit){
       h.lastHit=now+1900;h.warningActive=true;updateWheelWarning();playWheelImpactSound();showTrial("wheel",h.chapter);break;
     }
   }
-  if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
+  if (!state.expedition&&state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
 }
 
 const near = (x, z, d) => Math.hypot(cam.x-x, cam.z-z) < d;
@@ -1102,6 +1113,20 @@ function collect() {
 
 function hud() {
   $("hud").hidden = !state.playing;
+  if(state.expedition){
+    $("hudLabel").textContent="Exploration";
+    $("count").textContent="Sunwater Workshop";
+    $("coins").textContent=workshopXP();
+    $("goldLabel").hidden=false;
+    $("goldLabel").firstChild.textContent=" XP ";
+    $("key").textContent="";
+    $("tip").textContent=state.open?"":"Explore the courtyard. Approach the waterwheel console or the prism at the far corner and press E.";
+    $("dots").hidden=true;
+    return;
+  }
+  $("hudLabel").textContent="Gates";
+  $("dots").hidden=false;
+  $("goldLabel").firstChild.textContent="🪙 Gold ";
   $("count").textContent = `${state.solved}/${N}` + (state.save ? "" : " · practice");
   $("coins").textContent = state.offering ? "✨" : state.coins;
   const goldLabel = $("goldLabel"); if (goldLabel) goldLabel.hidden = state.learning;
@@ -1205,6 +1230,7 @@ const PROGRESS_KEY="odyssey-progress-v1";
 function saveLocalProgress(){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify({language:state.language,mode:state.challenge?"challenge":"learning",level:state.challengeLevel,solved:state.solved,coins:state.coins}));}catch(err){console.warn("Progress could not be saved:",err);}}
 function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(localStorage.getItem(PROGRESS_KEY)||"null");if(saved&&saved.language===language&&saved.mode===mode&&(mode!=="challenge"||saved.level===level)){state.solved=Math.max(0,Math.min(N,Number(saved.solved)||0));state.coins=Math.max(0,Number(saved.coins)||0);return state.solved;}}catch(err){console.warn("Saved progress could not be read:",err);}return 0;}
 function start() {
+  gates.forEach(g=>g.visible=!state.expedition);
   gateOpeningOrbs.forEach(item=>{scene.remove(item.orb);item.orb.material.dispose();});
   gateOpeningOrbs.length=0;
   gates.forEach(g=>{g.userData.openProgress=0;g.userData.orbsSpawned=false;g.userData.glowFinished=false;g.userData.glowMaterials=null;});
@@ -1225,7 +1251,7 @@ function start() {
     if(!lock)return;
     const shackle=lock.userData.shackleGroup;
     if(shackle){shackle.position.set(0,1.02,.02);shackle.rotation.set(0,0,0);}
-    lock.visible=!state.learning&&index>=state.solved;
+    lock.visible=!state.expedition&&!state.learning&&index>=state.solved;
   });
   learningScrolls.forEach(s=>s.group.visible=state.learning&&!s.found);
    if(state.learning){coins.forEach(c=>c.m.visible=false);keyItems.forEach(k=>{k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;});}
@@ -1238,6 +1264,10 @@ function start() {
   const touch=$("touchControls");if(touch)touch.hidden=false;
 }
 function setRealm(language){
+ state.expedition=false;
+ workshop.group.visible=false;
+ workshopUI.updatePrompt(null);
+ $("workshopInteract").hidden=true;
  state.language=language;
  pythonRealmDecor.forEach(g=>g.visible=language==="python"||g.userData.sharedTreasure===true);
  pythonCommonDecor.forEach(g=>g.visible=language==="python");
@@ -1298,10 +1328,11 @@ $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 $("skyJourney").onclick=()=>{ $("win").hidden=true;state.won=false;state.open=false;cam.x=28;cam.y=9.35;cam.z=END-38;showTrial("sky",0); };
 $("again").onclick = () => {try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}location.reload();};
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.gatePanelChapter=state.solved;state.open=false;};
-function returnToWorlds(){state.playing=false;state.open=false;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
+function returnToWorlds(){state.playing=false;state.open=false;state.expedition=false;workshop.group.visible=false;workshopUI.updatePrompt(null);$("workshopInteract").hidden=true;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
 addEventListener("keydown", e => {
+  if($("workshopDialog").open)return;
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); else if (!$("gatePanel").hidden) { $("gatePanel").hidden=true; state.open=false; } else if(state.playing){returnToWorlds();} return; }
   if (state.open) {
     if (e.code === "Enter" && !$("puzzle").hidden) check();
@@ -1309,6 +1340,12 @@ addEventListener("keydown", e => {
   }
   keys[e.code] = true;
   if (!state.playing) return;
+  if(e.code==="KeyE"&&state.expedition){
+    e.preventDefault();
+    const target=workshopTarget();
+    if(target)openWorkshop(target);
+    return;
+  }
   if (e.code === "KeyH" && !state.learning && !state.challenge) { state.hintActive=true; banner("A little clue","Look for a soft golden shimmer in this royal garden."); setTimeout(()=>state.hintActive=false,5000); }
   if (e.code === "KeyE" && state.learning && nearGate()) {
     e.preventDefault();if(state.learned.has(state.solved))openPuzzle();
@@ -1361,7 +1398,7 @@ function frame(t) {
   frameTimeAverage=frameTimeAverage*.92+rawFrameMs*.08;
   const dt=Math.min(0.05,(t-(last||t-16.7))/1000);last=t;
   move(dt);
-  if(state.playing)collectCoinPickups();
+  if(state.playing&&!state.expedition)collectCoinPickups();
   if(t-lastLightCull>220){
     lastLightCull=t;
     proximityLights.forEach(({light,x,z,radius})=>{
@@ -1370,7 +1407,13 @@ function frame(t) {
     });
   }
   updateWheelWarning();
-  if(state.playing&&t-lastInteractionCheck>=90){collect();lastInteractionCheck=t;}else if(!state.playing)cam.yaw=Math.sin(t/5000)*0.2;
+  if(state.playing&&t-lastInteractionCheck>=90){
+    if(state.expedition)workshopUI.updatePrompt(state.open?null:workshopTarget());
+    else collect();
+    lastInteractionCheck=t;
+  }else if(!state.playing)cam.yaw=Math.sin(t/5000)*0.2;
+  workshop.wheel.rotation.z=-(workshopPreviewUntil>t?2.4:(workshopUI.progress().go===5||workshopUI.progress().python===5?1.1:0))*t/1000;
+  workshop.beacon.rotation.y=t/1400;
   const w=innerWidth,h=innerHeight;
   if(w!==renderWidth||h!==renderHeight)applyRenderSize();
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
@@ -1543,7 +1586,7 @@ function frame(t) {
    keyItems.forEach((k, i) => {
      const started=keyCollecting.get(i),fading=started!==undefined;
      const alreadyCollected=state.firstKeys.has(i);
-     const active=!state.learning && i===state.solved && (!alreadyCollected||fading);
+     const active=!state.expedition && !state.learning && i===state.solved && (!alreadyCollected||fading);
      if(!active&&!fading){k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;return;}
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
      k.key.rotation.y=t/500;
@@ -1603,7 +1646,7 @@ function frame(t) {
   learningScrolls.forEach((s,i)=>{if(state.learning&&!s.found){s.group.position.y=s.baseY+Math.sin(t/520+i)*.18;s.group.rotation.y=Math.sin(t/1300+i)*.16;s.group.rotation.z=Math.sin(t/700+i)*.045;}});
   flames.forEach((f, i) => f.scale.setScalar(1 + 0.25*Math.sin(t/90 + i*3)));
   if(seaMaterial.userData.shader)seaMaterial.userData.shader.uniforms.uSeaTime.value=t/1000;
-  if(healthHud)healthHud.hidden=!state.playing||state.learning;
+  if(healthHud)healthHud.hidden=!state.playing||state.learning||state.expedition;
   if(t-lastHud>120){hud();lastHud=t;}
   renderer.info.reset();
   renderer.render(scene,camera);
@@ -1618,10 +1661,46 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 
+const workshop=createWorkshop();
+scene.add(workshop.group);
+let workshopPreviewUntil=0;
+const workshopUI=createWorkshopUI({
+  onRequestOpen:target=>openWorkshop(target),
+  onProgress:(p,stored,preview)=>{
+    if(preview)workshopPreviewUntil=performance.now()+2500;
+    if(!stored)banner("Progress is available for this session","Browser storage could not be saved.");
+  },
+  onClose:()=>{state.open=false;for(const k in keys)keys[k]=false;}
+});
+function workshopXP(){
+  const p=workshopUI.progress();
+  return (p.go+p.python)*20+(p.discovery?30:0);
+}
+function workshopTarget(){
+  if(near(28,-6,2.1))return "discovery";
+  if(near(20,1,3.1))return "terminal";
+  return null;
+}
+function openWorkshop(target){
+  state.open=true;for(const k in keys)keys[k]=false;
+  workshopUI.updatePrompt(null);workshopUI.open(target);
+}
+$("workshopStart").onclick=()=>{
+  setRealm("go");
+  state.expedition=true;state.learning=false;state.challenge=false;state.solved=0;
+  state.coins=0;state.won=false;state.open=false;state.keys.clear();state.seen.clear();
+  cam.x=13;cam.z=4;cam.yaw=Math.PI/2;cam.pitch=-.04;
+  start();
+  cam.yaw=Math.PI/2;cam.pitch=-.04;
+  workshop.group.visible=true;
+  treasureChests.forEach(c=>c.group.visible=false);
+  banner("Sunwater Workshop","Walk toward the wheel pavilion. Press E at the console.");
+};
 try {
   await loadModels();
   buildWorld();
   $("loading").textContent = ""; $("pythonStart").disabled = $("goStart").disabled = $("pythonChallenge").disabled = $("goChallenge").disabled = false;
+  $("workshopStart").disabled=false;
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";

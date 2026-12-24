@@ -216,7 +216,10 @@
 </head>
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
-<div id="hud" hidden>Gates <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="perfToggle" type="button" aria-controls="performancePanel">FPS</button><button id="exitGame">Exit to worlds</button> </div>
+<link rel="stylesheet" href="workshop.css">
+<button id="workshopInteract" type="button" hidden>Interact · E</button>
+<dialog id="workshopDialog" aria-labelledby="workshopTitle"></dialog>
+<div id="hud" hidden><span id="hudLabel">Gates</span> <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="perfToggle" type="button" aria-controls="performancePanel">FPS</button><button id="exitGame">Exit to worlds</button> </div>
 <div id="companionKeyHud" hidden aria-live="polite"><span class="key-hud-icon">🔑</span><span class="key-hud-label"></span></div>
 <div id="performancePanel" hidden role="status" aria-live="polite"><strong>PERFORMANCE MONITOR</strong><span id="performanceStats">Waiting for the first frame…</span></div>
 <div id="banner"></div>
@@ -232,6 +235,7 @@
  <div class="start-mark" aria-hidden="true"><span class="crest"></span></div><h2>The World Beyond</h2>
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
+ <section class="workshop-entry"><div><strong>Sunwater Workshop</strong><br><small>Explore a connected courtyard and restore its waterwheel through code.</small></div><button id="workshopStart" disabled>Explore the workshop →</button></section>
  <div class="start-choices">
   <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, flower gardens and fountains. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
@@ -289,7 +293,7 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 
 <script src="chambers.js"></script>
-<script type="module" src="game.js?v=20261224-sharp-render-quality"></script>
+<script type="module" src="game.js?v=20261225-sunwater"></script>
 <script type="module">
   let academyModule = null, academyCssPromise = null;
   async function openLearningAcademy(language) {

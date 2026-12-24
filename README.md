@@ -6,6 +6,10 @@ A browser-based fantasy learning experience with separate, focused academies for
 
 ## Learning experiences
 
+Choose **Explore the workshop** for the Sunwater Workshop free-exploration milestone. Walk to the wheel console and press E or select the interaction prompt. Complete the Go or Python stages to activate the distant prism marker. Workshop progress and XP are saved locally in the browser when storage is available.
+
+The architecture audit and subsequent milestones are recorded in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
+
 - **Python Academy** — a calm, beginner-friendly interface covering first programs, variables, data types, operators, conditions, loops, strings, lists and dictionaries, functions, and debugging.
 - **Go Developer Lab** — a distinct technical interface covering Go basics, variables, types, operators, conditions, loops, functions, slices, maps, structs, pointers, interfaces and error handling.
 - Each academy has lesson explanations, code examples, output-prediction quizzes, guided code-writing tasks, debugging challenges, hints and browser-local progress.
