@@ -920,7 +920,7 @@ function collect() {
      const chest=treasureChests.find(item=>item.group.visible&&!item.opened&&!item.opening&&!item.unlocking&&state.firstKeys.has(item.index)&&chestFrontReady(item));
      if(chest){showRelicRiddle("box",chest.index);return;}
      treasureChests.forEach(item=>{
-       const showKeyPrompt=item.group.visible&&item.opened&&!item.rewardSolved&&chestFrontReady(item);
+       const showKeyPrompt=item.group.visible&&item.opened&&!item.rewardSolved;
        item.keyPrompt.visible=!!showKeyPrompt;
      });
    }
