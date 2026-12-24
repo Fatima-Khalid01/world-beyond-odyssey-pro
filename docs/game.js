@@ -191,11 +191,18 @@ function buildSpikeWheel(z,index){
 function ensureDamageUI(){
   if(damageOverlay)return;
   damageOverlay=document.createElement("div");
-  Object.assign(damageOverlay.style,{position:"fixed",inset:"0",pointerEvents:"none",zIndex:"20",background:"radial-gradient(ellipse, transparent 35%, rgba(150,0,18,.72) 100%)",opacity:"0",transition:"opacity .12s"});
+  Object.assign(damageOverlay.style,{position:"fixed",inset:"0",pointerEvents:"none",zIndex:"14",background:"radial-gradient(ellipse, transparent 35%, rgba(150,0,18,.72) 100%)",opacity:"0",transition:"opacity .16s"});
   document.body.appendChild(damageOverlay);
   healthHud=document.createElement("div");
   Object.assign(healthHud.style,{position:"fixed",top:"18px",left:"50%",transform:"translateX(-50%)",zIndex:"15",padding:"8px 15px",borderRadius:"20px",background:"rgba(20,12,18,.72)",color:"#ffe4d0",font:"700 14px system-ui",letterSpacing:"2px",pointerEvents:"none"});
   document.body.appendChild(healthHud);
+}
+function setWheelDangerScreen(active){
+  ensureDamageUI();
+  damageOverlay.style.background=active
+    ?"linear-gradient(135deg,rgba(115,0,10,.42),rgba(185,12,24,.48) 48%,rgba(92,0,8,.54))"
+    :"radial-gradient(ellipse, transparent 35%, rgba(150,0,18,.72) 100%)";
+  damageOverlay.style.opacity=active?".62":"0";
 }
 function hurt(source){
   const now=performance.now();
@@ -299,8 +306,20 @@ function buildIsland(i) {
   const kx = side*6.4, kz = z + 13;
   const key = place("key", kx, 1.2, kz, 1.3); applyKeyFinish(key,"first"); key.rotation.z = 0;
   const light = beam(kx, kz, 0xffd45c, 10); light.material.opacity=0.28;
-  const fireflyPositions=[];for(let n=0;n<12;n++){const a=n*2.399,r=.48+(n%3)*.16;fireflyPositions.push(Math.cos(a)*r,.9+Math.sin(n*1.71)*.34,Math.sin(a)*r);}
-  const keyHalo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xffe58a,size:.14,transparent:true,opacity:.96,depthWrite:false,sizeAttenuation:true}));keyHalo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));keyHalo.position.set(kx,1.2,kz);scene.add(keyHalo);
+  // Rounded fireflies replace square-rendered Points around the grey key.
+  const keyHalo=new THREE.Group();keyHalo.position.set(kx,1.2,kz);keyHalo.userData.fireflies=[];
+  const greyCoreGeo=new THREE.SphereGeometry(.026,9,7),greyInnerGeo=new THREE.SphereGeometry(.075,10,8),greyOuterGeo=new THREE.SphereGeometry(.12,10,8);
+  for(let n=0;n<10;n++){
+    const a=n*2.399963229728653,r=.48+(n%3)*.12;
+    const orb=new THREE.Group();
+    orb.position.set(Math.cos(a)*r,.9+Math.sin(n*1.71)*.34,Math.sin(a)*r);
+    const outer=new THREE.Mesh(greyOuterGeo,new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.055,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const inner=new THREE.Mesh(greyInnerGeo,new THREE.MeshBasicMaterial({color:0xffdf78,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false}));
+    const core=new THREE.Mesh(greyCoreGeo,new THREE.MeshBasicMaterial({color:0xffefb4}));
+    orb.add(outer,inner,core);keyHalo.add(orb);
+    keyHalo.userData.fireflies.push({orb,outer,inner,phase:n*1.31});
+  }
+  scene.add(keyHalo);
   const keySpark=new THREE.PointLight(0xffd45c,2.2,9);keySpark.position.set(kx,2.2,kz);scene.add(keySpark);
   keyItems.push({ x: kx, z: kz, key, light, halo:keyHalo, spark:keySpark, baseY:key.position.y, baseScale:key.scale.clone() });
   // Python-only treasure chest, reusing the final hall gold chest model.
@@ -538,33 +557,47 @@ function buildWorld() {
 // ---- sound (made in code) ----
 let audio;
 let wheelWarning = null;
+function playWheelImpactSound(){
+  if(!audio||audio.state!=="running")return;
+  const now=audio.currentTime,hit=audio.createGain(),filter=audio.createBiquadFilter();
+  const thud=audio.createOscillator(),clang=audio.createOscillator();
+  filter.type="lowpass";filter.frequency.setValueAtTime(620,now);filter.frequency.exponentialRampToValueAtTime(170,now+.42);
+  hit.gain.setValueAtTime(.0001,now);hit.gain.linearRampToValueAtTime(.14,now+.018);hit.gain.exponentialRampToValueAtTime(.0001,now+.52);
+  thud.type="sine";thud.frequency.setValueAtTime(78,now);thud.frequency.exponentialRampToValueAtTime(34,now+.42);
+  clang.type="triangle";clang.frequency.setValueAtTime(410,now);clang.frequency.exponentialRampToValueAtTime(118,now+.36);
+  thud.connect(hit);clang.connect(hit);hit.connect(filter).connect(audio.destination);
+  thud.start(now);clang.start(now);thud.stop(now+.54);clang.stop(now+.42);
+}
 function setWheelWarning(active){
   if(!audio||audio.state!=="running")return;
   if(active&&!wheelWarning){
     const now=audio.currentTime,master=audio.createGain();
     const low=audio.createOscillator(),grit=audio.createOscillator(),pulse=audio.createOscillator(),pulseGain=audio.createGain();
     const siren=audio.createOscillator(),sweep=audio.createOscillator(),sweepGain=audio.createGain(),sirenGain=audio.createGain();
-    low.type="triangle";low.frequency.value=46;
-    grit.type="sawtooth";grit.frequency.value=73;
-    pulse.type="sine";pulse.frequency.value=1.55;
-    pulseGain.gain.setValueAtTime(.018,now);pulse.connect(pulseGain);pulseGain.connect(master.gain);
-    siren.type="sine";siren.frequency.value=185;sweep.type="sine";sweep.frequency.value=.72;sweepGain.gain.value=72;
-    sweep.connect(sweepGain).connect(siren.frequency);sirenGain.gain.value=.012;siren.connect(sirenGain).connect(master);
-    master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.065,now+.4);
+    const metal=audio.createOscillator(),metalGain=audio.createGain();
+    low.type="triangle";low.frequency.value=39;
+    grit.type="sawtooth";grit.frequency.value=61;
+    pulse.type="sine";pulse.frequency.value=2.15;
+    pulseGain.gain.setValueAtTime(.028,now);pulse.connect(pulseGain);pulseGain.connect(master.gain);
+    siren.type="sine";siren.frequency.value=210;sweep.type="sine";sweep.frequency.value=.58;sweepGain.gain.value=92;
+    sweep.connect(sweepGain).connect(siren.frequency);sirenGain.gain.value=.02;siren.connect(sirenGain).connect(master);
+    metal.type="triangle";metal.frequency.value=285;metalGain.gain.value=.012;metal.connect(metalGain).connect(master);
+    master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.082,now+.3);
     low.connect(master);grit.connect(master);master.connect(audio.destination);
-    low.start();grit.start();pulse.start();siren.start();sweep.start();
-    wheelWarning={master,low,grit,pulse,siren,sweep};
+    low.start();grit.start();pulse.start();siren.start();sweep.start();metal.start();
+    wheelWarning={master,low,grit,pulse,siren,sweep,metal};
   }else if(!active&&wheelWarning){
     const sound=wheelWarning;wheelWarning=null;
     const now=audio.currentTime;
     sound.master.gain.cancelScheduledValues(now);sound.master.gain.setTargetAtTime(.0001,now,.09);
-    for(const osc of [sound.low,sound.grit,sound.pulse,sound.siren,sound.sweep]){try{osc.stop(now+.45);}catch(e){}}
+    for(const osc of [sound.low,sound.grit,sound.pulse,sound.siren,sound.sweep,sound.metal]){try{osc.stop(now+.45);}catch(e){}}
   }
 }
 function updateWheelWarning(){
-  // Once a wheel hits the player, keep its danger ambience running until its code is solved.
+  // Keep the siren and translucent red screen active until the wheel riddle is solved.
   const danger=state.playing&&hazardWheels.some(h=>h.warningActive&&!h.cleared);
   setWheelWarning(danger);
+  setWheelDangerScreen(danger);
 }
 function beep(notes, type = "sine") {
   if (!audio) return;
@@ -866,7 +899,7 @@ function move(dt) {
   const now=performance.now();
   for(const h of hazardWheels){
     if(!h.cleared&&h.rig.visible!==false&&Math.abs(cam.z-h.z)<1.65&&Math.abs(cam.x-h.rig.position.x)<1.75&&now>h.lastHit){
-      h.lastHit=now+1900;h.warningActive=true;updateWheelWarning();showTrial("wheel",h.chapter);break;
+      h.lastHit=now+1900;h.warningActive=true;updateWheelWarning();playWheelImpactSound();showTrial("wheel",h.chapter);break;
     }
   }
   if (state.solved < N && cam.z - gateZ(state.solved) < 2.5) cam.x = Math.max(-3, Math.min(3, cam.x));
@@ -946,8 +979,12 @@ function showTrial(stage,index,batRef=null){
  $("relicQuestion").textContent=data[0]+" "+data[1];
  const answers=$("relicAnswers");answers.replaceChildren();
  data.slice(2).forEach((label,n)=>{const b=document.createElement("button");b.className="primary";b.textContent=label;b.onclick=()=>answerTrial(n);answers.appendChild(b);});
- $("relicFeedback").textContent="Choose carefully. Every seal tests a different skill.";
- $("relicRiddle").hidden=false;
+ $("relicFeedback").textContent=stage==="wheel"?"Danger! Solve this code to stop the iron wheel.":"Choose carefully. Every seal tests a different skill.";
+ const relicPanel=$("relicRiddle");
+ relicPanel.classList.toggle("wheel-danger",stage==="wheel");
+ relicPanel.style.zIndex=stage==="wheel"?"26":"";
+ $("relicClose").hidden=stage==="wheel";
+ relicPanel.hidden=false;
 }
 function answerTrial(choice){
  if(!pendingTrial)return;
@@ -979,7 +1016,15 @@ function answerTrial(choice){
   }
  else if(stage==="gate"){state.submitted.add("gateCode");$("gateFeedback").textContent="Code accepted. The royal gates are swinging open…";beep([659,784,988,1318,1568]);const lock=gateLocks[index];if(lock)lock.visible=false;/* Keep the gate at ground level: the frame loop swings both leaves outward. */$("relicRiddle").hidden=true;$("gatePanel").hidden=true;state.open=false;pendingTrial=null;state.submitted.clear();advance();return;}
  else if(stage==="bat"&&batRef){batRef.active=false;batRef.group.visible=false;state.batsCleared=(state.batsCleared||0)+1;banner("One bat driven away!","Keep moving — the remaining bats are still guarding the path.");beep([740,520,360]);}
-  else if(stage==="wheel"){const wheel=hazardWheels.find(h=>h.chapter===index);if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}updateWheelWarning();banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");beep([784,988,1318,1760]);}
+  else if(stage==="wheel"){
+    const wheel=hazardWheels.find(h=>h.chapter===index);
+    if(wheel){wheel.cleared=true;wheel.warningActive=false;wheel.rig.visible=false;}
+    updateWheelWarning();
+    $("relicRiddle").classList.remove("wheel-danger");$("relicRiddle").style.zIndex="";
+    $("relicClose").hidden=false;
+    banner("Iron wheel disabled!","You are exactly where you were. Keep walking towards the key.");
+    beep([784,988,1318,1760]);
+  }
   else if(stage==="wall"){state.wallTrialDone=true;palaceDoorTarget=1;banner("The royal seal is broken!","The wall is opening. Walk straight ahead into the treasure hall.");beep([523,659,784,1047,1318]);}
  else if(stage==="sky"){state.won=true;state.coins+=250;$("win").querySelector("h2").textContent="ASCENSION COMPLETE";$("win").querySelectorAll("p")[0].textContent="YOU CONQUERED THE SKY CITADEL";$("win").querySelectorAll("p")[1].textContent="You mastered the final advanced challenge. The World Beyond is yours!";$("winGoldLine").hidden=false;$("score").textContent=state.coins;$("skyJourney").hidden=true;$("win").hidden=false;state.open=true;beep([523,659,784,1047,1319,1568,2093]);}
  pendingTrial=null;$("relicRiddle").hidden=true;state.open=stage==="boxReward";
@@ -987,7 +1032,7 @@ function answerTrial(choice){
 
 function showRelicRiddle(kind,index){showTrial(kind,index);}
 function answerRelic(choice){answerTrial(choice);}
-$("relicClose").onclick=()=>{if(pendingTrial?.stage==="boxReward"){const chest=treasureChests[pendingTrial.index];if(chest)chest.rewardPrompted=false;}pendingTrial=null;$("relicRiddle").hidden=true;state.open=false;};
+$("relicClose").onclick=()=>{if(pendingTrial?.stage==="boxReward"){const chest=treasureChests[pendingTrial.index];if(chest)chest.rewardPrompted=false;}pendingTrial=null;$("relicRiddle").classList.remove("wheel-danger");$("relicRiddle").style.zIndex="";$("relicRiddle").hidden=true;state.open=false;};
 
 function collectCoinPickups(){
   if(!state.playing||state.open||state.learning)return;
@@ -1486,11 +1531,18 @@ function frame(t) {
        const p=Math.min(1,(performance.now()-started)/850),remain=1-p;
        k.key.scale.copy(k.baseScale).multiplyScalar(Math.max(.001,remain));
        k.key.position.y=k.baseY+Math.sin(t/360+i)*.18+p*1.25;
-       k.halo.material.opacity=.72*remain;k.spark.intensity=2.6*remain;
+       k.halo.userData.opacityFactor=.72*remain;
+       k.halo.userData.fireflies.forEach(({orb,outer,inner})=>{orb.scale.setScalar(Math.max(.15,remain));outer.material.opacity=.055*k.halo.userData.opacityFactor;inner.material.opacity=.16*k.halo.userData.opacityFactor;});
+       k.spark.intensity=2.6*remain;
        if(p>=1){keyCollecting.delete(i);k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;k.key.scale.copy(k.baseScale);}
      }else{
        k.key.scale.copy(k.baseScale);k.key.position.y=k.baseY+Math.sin(t/360+i)*.28;
-       k.halo.rotation.z=t/1500;k.halo.material.opacity=.48+.34*(.5+.5*Math.sin(t/260));
+       k.halo.rotation.z=t/1500;k.halo.userData.opacityFactor=.48+.34*(.5+.5*Math.sin(t/260));
+       k.halo.userData.fireflies.forEach(({orb,outer,inner,phase})=>{
+         orb.scale.setScalar(.88+.18*(.5+.5*Math.sin(t/170+phase)));
+         outer.material.opacity=.055*k.halo.userData.opacityFactor;
+         inner.material.opacity=.16*k.halo.userData.opacityFactor;
+       });
        k.spark.intensity=1.4+1.2*(.5+.5*Math.sin(t/300));
      }
    });
