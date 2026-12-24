@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "./lib/utils/BufferGeometryUtils.js";
-import { workshopProgress, workshopScore, markerUnlocked, matchesWorkshopProgram } from "./workshop-rules.js";
+export { createWorkshopUI } from "./workshop-ui.js?v=2";
 
 // A small, independently explorable courtyard. Static scenery is batched by material.
 export function createWorkshop() {
@@ -63,6 +63,7 @@ export function createWorkshop() {
   cylinder("stone",28,.16,-6,.8,.95,.32);
   cylinder("brass",28,.65,-6,.24,.4,.8);
   const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(.38), materials.brass);
+  beacon.material=materials.brass.clone();
   beacon.position.set(28,1.35,-6);
   group.add(beacon);
   for (const [name, geometries] of batches) {
@@ -92,133 +93,56 @@ export function createWorkshop() {
     wheel.add(paddle);
   }
   group.add(axle);
-  return { group, wheel, beacon };
-}
-
-const STORAGE = "world-beyond-sunwater-v1";
-const stages = ["Learn","Experiment","Play","Solve","Build"];
-const read = () => {
-  try { return JSON.parse(localStorage.getItem(STORAGE)) || {}; }
-  catch { return {}; }
-};
-const write = data => {
-  try { localStorage.setItem(STORAGE, JSON.stringify(data)); return true; }
-  catch { return false; }
-};
-
-export function createWorkshopUI({ onProgress, onClose, onRequestOpen }) {
-  const dialog=document.getElementById("workshopDialog");
-  const interact=document.getElementById("workshopInteract");
-  let data=read(), language="go", kind="terminal", step=0, charge=2, played=false;
-  let storageOK=true;
-  const progress=()=>workshopProgress(data);
-  function save(){ storageOK=write(data); onProgress(progress(),storageOK); }
-  function close(){ if(dialog.open)dialog.close(); }
-  dialog.addEventListener("close",onClose);
-  function open(target) {
-    kind=target;
-    if(kind==="terminal") step=Math.min(progress()[language],4);
-    played=false;charge=2;
-    render();
-    if(!dialog.open)dialog.showModal();
-  }
-  function complete(){
-    const p=progress();
-    if(p[language]===step){data[language]=step+1;save();}
-    if(step<4){step++;played=false;charge=2;render();}
-    else render();
-  }
-  const codeTemplate=()=>language==="go"
-    ? 'package main\n\nimport "fmt"\n\nfunc main() {\n    charge := 3\n    fmt.Println(__)\n}'
-    : 'charge = 3\nprint(__)';
-  function render(){
-    const p=progress();
-    if(kind==="discovery"){
-      dialog.innerHTML=`<div class="wk-head"><span>SUNWATER WORKSHOP</span><button data-action="close" aria-label="Close">×</button></div>
-        <h2 id="workshopTitle">The prism marker</h2>
-        <p>${markerUnlocked(p) ? "The restored wheel powers this marker. Its prism records your discovery." : "The marker is quiet. Restore the workshop wheel by completing either language journey, then return here."}</p>
-        <button data-action="discover" ${p.discovery||!markerUnlocked(p)?"disabled":""}>${p.discovery?"Discovery recorded":"Activate marker"}</button>`;
-      return;
-    }
-    const done=p[language]===5;
-    const intro=[
-      "A variable gives a value a name. The wheel doubles its input charge to produce power.",
-      "Change the charge and observe how the wheel's output changes.",
-      "Send exactly 6 power to the wheel. Try different charges until the waterwheel turns.",
-      "The input charge is 4. What power does the wheel produce?",
-      "Replace __ with an expression that doubles charge. This is a guided code check, and your code is not executed."
-    ];
-    const example=language==="go" ? 'package main\n\nimport "fmt"\n\nfunc main() {\n    charge := 3\n    fmt.Println(charge * 2)\n}' : 'charge = 3\nprint(charge * 2)';
-    dialog.innerHTML=`<div class="wk-head"><span>SUNWATER WORKSHOP</span><button data-action="close" aria-label="Close">×</button></div>
-      <h2 id="workshopTitle">Restore the waterwheel</h2>
-      <div class="wk-languages"><button data-lang="go" aria-pressed="${language==="go"}">Go</button><button data-lang="python" aria-pressed="${language==="python"}">Python</button></div>
-      <div class="wk-stages">${stages.map((s,i)=>`<button data-step="${i}" ${i>p[language]?"disabled":""} aria-current="${i===step?"step":"false"}">${i<p[language]?"✓ ":""}${s}</button>`).join("")}</div>
-      <h3>${stages[step]}</h3><p>${intro[step]}</p><div id="wkTask"></div>
-      <p id="wkFeedback" role="status"></p>
-      <div class="wk-foot"><span id="wkScore">${workshopScore(p).xp} XP · Level ${workshopScore(p).level}${storageOK?"":" · Session only"}</span>
-      <button data-action="next" id="wkNext" ${step===0||done&&step===4?"":"hidden"}>${done&&step===4?"Close":"Continue →"}</button></div>`;
-    const task=dialog.querySelector("#wkTask");
-    if(step===0){
-      task.innerHTML=`<pre></pre><p>${language==="go"?"package main and func main() define the program entry point. := declares a local variable.":"The = sign assigns a value to a variable. print() displays it."} Multiplication uses *.</p>`;
-      task.querySelector("pre").textContent=example;
-    }else if(step===1||step===2){
-      task.innerHTML=`<label>Input charge <input id="wkCharge" type="range" min="1" max="5" value="${charge}"></label>
-        <p id="wkOutput"></p><div class="wk-meter"><i></i></div>
-        <button data-action="run">${step===1?"Test charge":"Send power"}</button>
-        <button data-action="next" id="wkTaskNext" hidden>Continue →</button>`;
-      updateMeter();
-      task.querySelector("input").addEventListener("input",e=>{charge=Number(e.target.value);updateMeter();});
-    }else if(step===3){
-      task.innerHTML=`<label>Power output <input id="wkAnswer" type="number" min="0" max="20"></label>
-        <button data-action="answer">Check</button><button data-action="hint">Hint</button>
-        <button data-action="next" id="wkTaskNext" hidden>Continue →</button>`;
-    }else{
-      task.innerHTML=`<label for="wkCode">Edit the expression</label><textarea id="wkCode" rows="8" spellcheck="false"></textarea>
-        <button data-action="build">Check program</button><button data-action="hint">Hint</button>`;
-      task.querySelector("textarea").value=codeTemplate();
-    }
-  }
-  function updateMeter(){
-    dialog.querySelector("#wkOutput").textContent=`Charge ${charge} → Power ${charge*2}`;
-    dialog.querySelector(".wk-meter i").style.width=charge*20+"%";
-  }
-  const feedback=text=>{dialog.querySelector("#wkFeedback").textContent=text;};
-  const allowNext=()=>{dialog.querySelector("#wkTaskNext").hidden=false;};
-  dialog.addEventListener("click",e=>{
-    const b=e.target.closest("button"); if(!b||b.disabled)return;
-    if(b.dataset.lang){language=b.dataset.lang;step=Math.min(progress()[language],4);played=false;render();return;}
-    if(b.dataset.step!==undefined){step=Number(b.dataset.step);played=false;render();return;}
-    switch(b.dataset.action){
-      case "close":close();break;
-      case "discover":data.discovery=true;save();render();break;
-      case "next":if(step===4&&progress()[language]===5)close();else complete();break;
-      case "run":
-        if(step===1){played=true;feedback("The output is twice the input. Continue when ready.");allowNext();}
-        else if(charge*2===6){played=true;feedback("The wheel turns steadily. The target is reached.");allowNext();onProgress(progress(),storageOK,true);}
-        else{feedback("Adjust the charge until the output is 6.");}
-        break;
-      case "answer":
-        if(Number(dialog.querySelector("#wkAnswer").value)===8){feedback("Correct. Four doubled is eight.");allowNext();}
-        else feedback("Multiply the input, 4, by 2. Try again.");
-        break;
-      case "hint":feedback(step===4?"Use charge * 2 in place of __.":"The wheel multiplies charge by 2.");break;
-      case "build":{
-        const actual=dialog.querySelector("#wkCode").value;
-        if(matchesWorkshopProgram(actual,codeTemplate())){
-          if(progress()[language]<5){data[language]=5;save();}
-          feedback("Program pattern complete. The workshop is restored.");
-          const {xp,level}=workshopScore(progress());
-          dialog.querySelector("#wkScore").textContent=`${xp} XP · Level ${level}${storageOK?"":" · Session only"}`;
-          dialog.querySelector("#wkNext").hidden=false;
-          dialog.querySelector("#wkNext").textContent="Close";
-        }else feedback("Keep the starter structure and replace __ with charge * 2.");
-        break;
-      }
-    }
+  const lineMat=new THREE.MeshBasicMaterial({
+    color:0xa5f4ee,transparent:true,opacity:.68,depthWrite:false
   });
-  return { open, close, progress, updatePrompt(target) {
-    interact.hidden=!target;
-    interact.textContent=target==="discovery"?"Inspect prism · E":"Workshop console · E";
-    interact.onclick=()=>{if(target)onRequestOpen(target);};
-  }};
+  const lineGeo=new THREE.BoxGeometry(.045,.008,.65);
+  const waterLines=new THREE.InstancedMesh(lineGeo,lineMat,12);
+  const waterPositions=[];
+  const transform=new THREE.Object3D();
+  for(let i=0;i<12;i++){
+    waterPositions.push([22.3+(i%4)*1.05,.18,-4.3+Math.floor(i/4)*3.7+(i%2)*.6]);
+  }
+  waterLines.frustumCulled=false;
+  group.add(waterLines);
+  const consoleLight=new THREE.PointLight(0x8dffe1,2.5,7,2);
+  consoleLight.position.set(20.1,2.5,1);group.add(consoleLight);
+  const prismLight=new THREE.PointLight(0x72e8ff,0,7,2);
+  prismLight.position.set(27.6,1.8,-6);group.add(prismLight);
+  const signCanvas=document.createElement("canvas");
+  signCanvas.width=512;signCanvas.height=192;
+  const ctx=signCanvas.getContext("2d");
+  ctx.fillStyle="#173c39";ctx.fillRect(0,0,512,192);
+  ctx.strokeStyle="#ddbd78";ctx.lineWidth=10;ctx.strokeRect(8,8,496,176);
+  ctx.fillStyle="#f4dfaa";ctx.textAlign="center";ctx.font="bold 45px Georgia";
+  ctx.fillText("WATERWHEEL",256,79);
+  ctx.font="bold 29px sans-serif";ctx.fillText("CONSOLE",256,132);
+  const signTexture=new THREE.CanvasTexture(signCanvas);
+  signTexture.colorSpace=THREE.SRGBColorSpace;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.55,.58),
+    new THREE.MeshBasicMaterial({map:signTexture,side:THREE.DoubleSide}));
+  sign.position.set(20.74,1.2,1);sign.rotation.y=-Math.PI/2;group.add(sign);
+  const guideMat=new THREE.MeshBasicMaterial({color:0xffdc83,transparent:true,opacity:.8});
+  const guideGeo=new THREE.SphereGeometry(.095,6,4);
+  function trail(position){
+    const mesh=new THREE.InstancedMesh(guideGeo,guideMat,9);
+    for(let i=0;i<9;i++){
+      transform.position.set(...position(i));transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);
+    }
+    return mesh;
+  }
+  const guide=trail(i=>[14+i*.7,.12,4-i*.36]);
+  const prismGuide=trail(i=>[21+i*.75,.13,.4-i*.75]);
+  group.add(guide,prismGuide);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.045,6,20),
+    new THREE.MeshBasicMaterial({color:0x9cffe6}));
+  ring.position.set(20.45,2.05,1);ring.rotation.y=-Math.PI/2;group.add(ring);
+  function flowWater(time){
+    waterPositions.forEach(([x,y,z],i)=>{
+      transform.position.set(x,y,-4.3+((z+4.3+time*1.5)%10.4));
+      transform.updateMatrix();waterLines.setMatrixAt(i,transform.matrix);
+    });
+    waterLines.instanceMatrix.needsUpdate=true;
+  }
+  return { group, wheel, beacon, waterLines, flowWater, consoleLight, prismLight, guide, prismGuide, ring };
 }

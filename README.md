@@ -8,6 +8,8 @@ A browser-based fantasy learning experience with separate, focused academies for
 
 Choose **Explore the workshop** for the Sunwater Workshop free-exploration milestone. Walk to the wheel console and press E or select the interaction prompt. Complete the Go or Python stages to activate the distant prism marker. Workshop progress and XP are saved locally in the browser when storage is available.
 
+The field guide opens on entry. Follow the golden trail to the console, set the input charge to 3 during Play, and select **Send power**. The wheel keeps turning after activation. Finish Solve and Build in either language, then follow the prism waypoint to claim the discovery. Existing workshop saves are migrated to the version 2 format.
+
 The architecture audit and subsequent milestones are recorded in [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md).
 
 - **Python Academy** — a calm, beginner-friendly interface covering first programs, variables, data types, operators, conditions, loops, strings, lists and dictionaries, functions, and debugging.

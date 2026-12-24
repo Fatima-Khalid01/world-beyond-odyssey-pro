@@ -1,7 +1,8 @@
 // The World Beyond: a Three.js fantasy learning adventure with Go practice challenges.
 import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
-import { createWorkshop, createWorkshopUI } from "./workshop.js";
+import { createWorkshop, createWorkshopUI } from "./workshop.js?v=2";
+import { workshopTargetAt, markerUnlocked } from "./workshop-rules.js?v=2";
 
 const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
@@ -1120,7 +1121,7 @@ function hud() {
     $("goldLabel").hidden=false;
     $("goldLabel").firstChild.textContent=" XP ";
     $("key").textContent="";
-    $("tip").textContent=state.open?"":"Explore the courtyard. Approach the waterwheel console or the prism at the far corner and press E.";
+    $("tip").textContent=state.open?"":workshopObjective();
     $("dots").hidden=true;
     return;
   }
@@ -1328,11 +1329,11 @@ $("hintBtn").onclick = () => $("msg").textContent = CHAMBERS[state.solved].hint;
 $("skyJourney").onclick=()=>{ $("win").hidden=true;state.won=false;state.open=false;cam.x=28;cam.y=9.35;cam.z=END-38;showTrial("sky",0); };
 $("again").onclick = () => {try{localStorage.removeItem(PROGRESS_KEY);}catch(e){}location.reload();};
 $("gateClose").onclick=()=>{$("gatePanel").hidden=true;state.gatePanelChapter=state.solved;state.open=false;};
-function returnToWorlds(){state.playing=false;state.open=false;state.expedition=false;workshop.group.visible=false;workshopUI.updatePrompt(null);$("workshopInteract").hidden=true;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
+function returnToWorlds(){state.playing=false;state.open=false;state.expedition=false;workshop.group.visible=false;workshopUI.updatePrompt(null);$("workshopInteract").hidden=true;$("workshopNavigation").hidden=true;$("workshopHelp").hidden=true;$("puzzle").hidden=true;$("gatePanel").hidden=true;$("win").hidden=true;$("hud").hidden=true;$("start").hidden=false;const touch=$("touchControls");if(touch)touch.hidden=true;for(const k in keys)keys[k]=false;}
 $("exitGame").onclick=returnToWorlds; $("exitWin").onclick=returnToWorlds;
 
 addEventListener("keydown", e => {
-  if($("workshopDialog").open)return;
+  if($("workshopDialog").open||$("workshopTutorial").open)return;
   if (e.code === "Escape") { if (!$("puzzle").hidden) closePuzzle(); else if (!$("gatePanel").hidden) { $("gatePanel").hidden=true; state.open=false; } else if(state.playing){returnToWorlds();} return; }
   if (state.open) {
     if (e.code === "Enter" && !$("puzzle").hidden) check();
@@ -1375,6 +1376,7 @@ view.addEventListener("pointerdown", e => {
 view.addEventListener("pointerup", () => drag = null);
 view.addEventListener("pointermove", e => {
   if (!drag) return;
+  workshopFocus=null;
   cam.yaw += (e.clientX - drag[0])*0.004;
   cam.pitch = Math.max(-0.9, Math.min(0.9, cam.pitch - (e.clientY - drag[1])*0.004));
   drag = [e.clientX, e.clientY];
@@ -1397,7 +1399,17 @@ function frame(t) {
   lastFrameDraw=t;
   frameTimeAverage=frameTimeAverage*.92+rawFrameMs*.08;
   const dt=Math.min(0.05,(t-(last||t-16.7))/1000);last=t;
-  move(dt);
+  if(workshopFocus&&state.expedition){
+    if(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight)workshopFocus=null;
+    else{
+      const f=workshopFocus;
+      f.elapsed=Math.min(1,f.elapsed+dt/.8);
+      const t=f.elapsed*f.elapsed*(3-2*f.elapsed);
+      cam.x=f.x+(17-f.x)*t;cam.z=f.z+(4-f.z)*t;
+      cam.yaw=f.yaw+f.turn*t;cam.pitch=f.pitch+(-.11-f.pitch)*t;
+      if(f.elapsed===1)workshopFocus=null;
+    }
+  }else move(dt);
   if(state.playing&&!state.expedition)collectCoinPickups();
   if(t-lastLightCull>220){
     lastLightCull=t;
@@ -1412,8 +1424,20 @@ function frame(t) {
     else collect();
     lastInteractionCheck=t;
   }else if(!state.playing)cam.yaw=Math.sin(t/5000)*0.2;
-  workshop.wheel.rotation.z=-(workshopPreviewUntil>t?2.4:(workshopUI.progress().go===5||workshopUI.progress().python===5?1.1:0))*t/1000;
-  workshop.beacon.rotation.y=t/1400;
+  if(state.expedition){
+    const p=workshopUI.progress();
+    if(p.powered)workshop.wheel.rotation.z-=dt*1.7;
+    workshop.waterLines.visible=p.powered;
+    if(p.powered)workshop.flowWater(t/1000);
+    workshop.consoleLight.intensity+=((p.powered?4:2.5)-workshop.consoleLight.intensity)*Math.min(1,dt*4);
+    workshop.prismLight.intensity+=((p.discovery?4:markerUnlocked(p)?1.4:0)-workshop.prismLight.intensity)*Math.min(1,dt*4);
+    workshop.beacon.material.emissive.setHex(p.discovery?0x38a9ba:0x000000);
+    workshop.beacon.material.emissiveIntensity=p.discovery?1.8:0;
+    if(p.discovery)workshop.beacon.rotation.y+=dt*1.2;
+    workshop.guide.visible=!markerUnlocked(p);
+    workshop.prismGuide.visible=markerUnlocked(p)&&!p.discovery;
+    workshop.ring.visible=!p.powered;
+  }
   const w=innerWidth,h=innerHeight;
   if(w!==renderWidth||h!==renderHeight)applyRenderSize();
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
@@ -1434,6 +1458,7 @@ function frame(t) {
   const cameraPitch=cam.pitch-chestCameraBlend*.58;
   camera.position.set(cam.x,cameraY,cam.z);
   camera.rotation.set(cameraPitch,-cam.yaw,0);
+  if(state.expedition)updateWorkshopMarkers();
   for(let ri=rewardKeyAnimations.length-1;ri>=0;ri--){
     const anim=rewardKeyAnimations[ri],p=Math.min(1,(t-anim.started)/anim.duration),q=1-p;
     const target=getKeyBadgeWorldTarget();
@@ -1663,11 +1688,23 @@ function frame(t) {
 
 const workshop=createWorkshop();
 scene.add(workshop.group);
-let workshopPreviewUntil=0;
+let workshopFocus=null;
 const workshopUI=createWorkshopUI({
   onRequestOpen:target=>openWorkshop(target),
-  onProgress:(p,stored,preview)=>{
-    if(preview)workshopPreviewUntil=performance.now()+2500;
+  onWatch:()=>{
+    const yaw=Math.atan2(23-17,4-1);
+    const turn=Math.atan2(Math.sin(yaw-cam.yaw),Math.cos(yaw-cam.yaw));
+    workshopFocus={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch,turn,elapsed:0};
+  },
+  onProgress:(p,stored,event)=>{
+    if(event==="powered"){
+      if(audio&&audio.state==="running")beep([784,1047],"sine");
+      banner("Waterwheel powered!","The wheel is turning and water is flowing. Continue the learning stages.");
+    }
+    if(event==="discovery"){
+      if(audio&&audio.state==="running")beep([988,1318],"triangle");
+      banner("Prism activated!","Discovery complete · 30 XP earned.");
+    }
     if(!stored)banner("Progress is available for this session","Browser storage could not be saved.");
   },
   onClose:()=>{state.open=false;for(const k in keys)keys[k]=false;}
@@ -1677,11 +1714,54 @@ function workshopXP(){
   return (p.go+p.python)*20+(p.discovery?30:0);
 }
 function workshopTarget(){
-  if(near(28,-6,2.1))return "discovery";
-  if(near(20,1,3.1))return "terminal";
-  return null;
+  return workshopTargetAt(cam.x,cam.z);
 }
+function workshopObjective(){
+  const p=workshopUI.progress();
+  if(p.discovery)return "Sunwater mission complete · Wheel powered · Prism activated.";
+  const prism=markerUnlocked(p), x=prism?28:20.5, z=prism?-6:1;
+  const distance=Math.round(Math.hypot(cam.x-x,cam.z-z));
+  const angle=Math.atan2(x-cam.x,cam.z-z)-cam.yaw;
+  const turn=Math.atan2(Math.sin(angle),Math.cos(angle));
+  const arrow=Math.abs(turn)>2.4?"↶":turn<-.35?"←":turn>.35?"→":"↑";
+  const goal=prism?"Activate the prism":p.powered?"Finish the learning stages at the console":"Restore the ancient waterwheel";
+  return `${arrow} ${goal} · ${distance} units`;
+}
+const markerPosition=new THREE.Vector3();
+function updateWorkshopMarkers(){
+  const p=workshopUI.progress(), prism=markerUnlocked(p);
+  $("workshopNavigation").hidden=false;
+  camera.updateMatrixWorld();
+  for(const [id,x,y,z,next,label] of [
+    ["consoleMarker",20.5,3.2,1,!prism,"Waterwheel console"],
+    ["prismMarker",28,2.5,-6,prism&&!p.discovery,p.discovery?"Prism complete":prism?"Prism":"Prism · locked"]
+  ]){
+    const el=$(id),distance=Math.hypot(cam.x-x,cam.z-z);
+    markerPosition.set(x,y,z).project(camera);
+    const visible=distance>4&&markerPosition.z>-1&&markerPosition.z<1&&
+      Math.abs(markerPosition.x)<.95&&Math.abs(markerPosition.y)<.85;
+    el.hidden=!visible;
+    if(visible){
+      el.classList.toggle("next",next);
+      el.style.left=(markerPosition.x+1)*50+"%";
+      el.style.top=(1-markerPosition.y)*50+"%";
+      const text=`${next?"◆ ":""}${label} · ${Math.round(distance)}u`;
+      if(el.textContent!==text)el.textContent=text;
+    }
+  }
+}
+function showWorkshopGuide(){
+  if(!state.expedition||$("workshopTutorial").open||$("workshopDialog").open)return;
+  state.open=true;for(const k in keys)keys[k]=false;
+  $("workshopTutorial").showModal();
+}
+$("workshopHelp").onclick=showWorkshopGuide;
+$("tutorialStart").onclick=()=>$("workshopTutorial").close();
+$("workshopTutorial").addEventListener("close",()=>{
+  state.open=false;for(const k in keys)keys[k]=false;
+});
 function openWorkshop(target){
+  workshopFocus=null;
   state.open=true;for(const k in keys)keys[k]=false;
   workshopUI.updatePrompt(null);workshopUI.open(target);
 }
@@ -1694,7 +1774,8 @@ $("workshopStart").onclick=()=>{
   cam.yaw=Math.PI/2;cam.pitch=-.04;
   workshop.group.visible=true;
   treasureChests.forEach(c=>c.group.visible=false);
-  banner("Sunwater Workshop","Walk toward the wheel pavilion. Press E at the console.");
+  $("workshopHelp").hidden=false;
+  showWorkshopGuide();
 };
 try {
   await loadModels();
