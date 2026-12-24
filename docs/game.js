@@ -335,7 +335,7 @@ function buildIsland(i) {
   const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
   for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
   const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
-  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.86);insideKey.position.set(0,.865,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
+  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.96);insideKey.position.set(0,.865,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
   const keyLight=new THREE.PointLight(0xffc653,1.15,3.4);keyLight.position.set(0,1.22,.34);chestModel.add(keyLight);
   const promptCanvas=document.createElement("canvas");promptCanvas.width=640;promptCanvas.height=112;
   const promptCtx=promptCanvas.getContext("2d");
@@ -702,23 +702,13 @@ function turnKeyAroundShaft(mesh,baseQuaternion,angle){
 }
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
-  const key=makeRoyalKey(chestKey?"first":kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
-  // Tiny floating fireflies replace the solid circular halo around the key.
-  const fireflyPositions=[];for(let n=0;n<9;n++){const a=n*2.399,r=.43+(n%3)*.13;fireflyPositions.push(Math.cos(a)*r,Math.sin(n*1.73)*.28+.12,Math.sin(a)*r);}
-  const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0xbfc6cc:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
-  halo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));key.add(halo);
-  // Soft amber aura: a radial golden glow, not white geometric sparkle shapes.
-  const glowCanvas=document.createElement("canvas");glowCanvas.width=128;glowCanvas.height=128;
-  const glowCtx=glowCanvas.getContext("2d"),gradient=glowCtx.createRadialGradient(64,64,2,64,64,62);
-  gradient.addColorStop(0,chestKey?"rgba(220,228,235,.48)":"rgba(255,220,105,.62)");
-  gradient.addColorStop(.28,chestKey?"rgba(190,202,214,.24)":"rgba(255,190,55,.34)");
-  gradient.addColorStop(1,"rgba(255,170,30,0)");
-  glowCtx.fillStyle=gradient;glowCtx.fillRect(0,0,128,128);
-  const glowTexture=new THREE.CanvasTexture(glowCanvas);
-  const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
-  aura.scale.set(1.55,1.55,1);aura.position.set(0,.34,-.08);key.add(aura);
-  const keyGlow=new THREE.PointLight(chestKey?0xcbd2d8:0xffbd42,chestKey?1.4:3.2,5.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
-  key.position.set(x,y,z);scene.add(key);return key;
+  // Keep the key itself clean: no square glow sprites, white shine panels, or floating halos.
+  const key=makeRoyalKey(chestKey?"first":kind);
+  key.userData.keyKind=kind;
+  key.scale.setScalar(.78);
+  key.position.set(x,y,z);
+  scene.add(key);
+  return key;
 }
 function disposeTransientKey(key){
   if(!key)return;
@@ -762,7 +752,7 @@ function launchRoyalKeyToHud(chest){
   carriedKeyKind="gold-flight";
   updateKeyBadge();
   const mesh=createCompanionKey(0,0,0,"gold");
-  mesh.scale.setScalar(.48);
+  mesh.scale.setScalar(.58);
   mesh.position.copy(start);
   const control=start.clone().lerp(camera.position,.42);
   control.y=Math.max(start.y,camera.position.y)+1.65;
@@ -794,7 +784,7 @@ function beginGateUnlock(chapter){
   // The royal key must visibly launch from its HUD slot, not from the player.
   const hudStart=hasCarriedKey?getKeyBadgeWorldTarget():null;
   const mesh=hasCarriedKey?createCompanionKey(0,0,0,"gold"):makeRoyalKey();
-  mesh.scale.setScalar(.64);
+  mesh.scale.setScalar(.78);
   carriedKeyKind=null;updateKeyBadge();
   mesh.quaternion.copy(baseQuaternion);
   const start=hasCarriedKey?hudStart:approach.clone().add(new THREE.Vector3(0,1.1,1.8));
@@ -1315,7 +1305,7 @@ function frame(t) {
     );
     anim.mesh.rotation.y=t/520;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.22;
     const shrink=p>.82?Math.max(.025,1-(p-.82)/.18):1;
-    anim.mesh.scale.setScalar(.82*shrink);
+    anim.mesh.scale.setScalar(.92*shrink);
     if(p>=1){
       disposeTransientKey(anim.mesh);
       carriedKeyKind="gold";updateKeyBadge();
