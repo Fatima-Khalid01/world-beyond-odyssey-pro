@@ -8,7 +8,9 @@ A browser-based fantasy learning experience with separate, focused academies for
 
 ### 3D Reading Library
 
-Open **Python hall** or **Go hall** on the welcome screen, or choose **Open 3D library** inside either language's Learning Path. The hall contains 8 Python shelves and 9 Go shelves. Each shelf begins with a real-life example, connects it to code, explains the example, and lets you change values to see the result. Continue through the concept notes at your own pace. Reading progress is saved separately for each language in browser storage.
+Open **Python library** or **Go library** on the welcome screen, or choose **Enter 3D library** inside either language's Learning Path. This places the player in the game courtyard facing the library entrance. Walk through the doorway or press E nearby to enter. The library uses the game's canvas, camera and renderer. **Back to courtyard** returns the player to the entrance.
+
+The hall contains 8 Python shelves and 9 Go shelves. Each shelf begins with a real-life example, connects it to code, explains the example, and lets you change values to see the result. Continue through the concept notes at your own pace. Reading progress is saved separately for each language in browser storage.
 
 Walk with WASD or arrow keys, drag to look, press E near a shelf to read, and M to open the directory. Touch movement controls are available on touch devices. Return to game closes the library. The guided examples illustrate fixed concepts and do not execute arbitrary code.
 

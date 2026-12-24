@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "./lib/loaders/GLTFLoader.js";
 import { createWorkshop, createWorkshopUI } from "./workshop.js?v=2";
 import { workshopTargetAt, markerUnlocked } from "./workshop-rules.js?v=2";
+import { openReadingLibrary, setLibraryEntryHandler } from "./library.js?v=2";
+import { createLibraryDoor, nearLibraryDoor, LIBRARY_DOOR } from "./library-door.js?v=1";
 
 const $ = id => document.getElementById(id);
 const GAP = 26, N = CHAMBERS.length;
@@ -909,6 +911,8 @@ function move(dt) {
   const limit = state.solved < N ? gateZ(state.solved)+4.6 : END-52;
   const wide = state.language==="go" ? 13.2 : (z < END+14 ? 9.2 : 10.6);
   if(state.expedition){
+    // The library façade borders the courtyard. Only its central doorway is open.
+    if(x>20.25&&x<27.75&&z>8.65&&Math.abs(x-LIBRARY_DOOR.x)>1.55)z=8.3;
     // Keep the side courtyard connected to the estate without allowing falls.
     if(x>13.2&&z< -8.5){
       if(cam.x>13.2)z=-8.5;
@@ -1115,10 +1119,10 @@ function collect() {
 function hud() {
   $("hud").hidden = !state.playing;
   if(state.expedition){
-    $("hudLabel").textContent="Exploration";
-    $("count").textContent="Sunwater Workshop";
+    $("hudLabel").textContent=state.libraryJourney?"Learning Path":"Exploration";
+    $("count").textContent=state.libraryJourney?"Reading Library":"Sunwater Workshop";
     $("coins").textContent=workshopXP();
-    $("goldLabel").hidden=false;
+    $("goldLabel").hidden=!!state.libraryJourney;
     $("goldLabel").firstChild.textContent=" XP ";
     $("key").textContent="";
     $("tip").textContent=state.open?"":workshopObjective();
@@ -1266,6 +1270,7 @@ function start() {
 }
 function setRealm(language){
  state.expedition=false;
+ state.libraryJourney=false;state.libraryLanguage=null;
  workshop.group.visible=false;
  workshopUI.updatePrompt(null);
  $("workshopInteract").hidden=true;
@@ -1341,6 +1346,9 @@ addEventListener("keydown", e => {
   }
   keys[e.code] = true;
   if (!state.playing) return;
+  if(e.code==="KeyE"&&state.expedition&&nearLibraryDoor(cam.x,cam.z)){
+    e.preventDefault();openCourtyardLibrary();return;
+  }
   if(e.code==="KeyE"&&state.expedition){
     e.preventDefault();
     const target=workshopTarget();
@@ -1412,6 +1420,11 @@ function frame(t) {
       if(f.elapsed===1)workshopFocus=null;
     }
   }else move(dt);
+  const atLibrary=state.playing&&state.expedition&&!state.open;
+  $("libraryDoorInteract").hidden=!atLibrary||!nearLibraryDoor(cam.x,cam.z);
+  if(atLibrary&&Math.abs(cam.x-LIBRARY_DOOR.x)<1.45&&cam.z>=LIBRARY_DOOR.threshold){
+    openCourtyardLibrary();
+  }
   if(state.playing&&!state.expedition)collectCoinPickups();
   if(t-lastLightCull>220){
     lastLightCull=t;
@@ -1460,7 +1473,7 @@ function frame(t) {
   const cameraPitch=cam.pitch-chestCameraBlend*.58;
   camera.position.set(cam.x,cameraY,cam.z);
   camera.rotation.set(cameraPitch,-cam.yaw,0);
-  if(state.expedition)updateWorkshopMarkers();
+  if(state.expedition&&!state.libraryJourney)updateWorkshopMarkers();
   for(let ri=rewardKeyAnimations.length-1;ri>=0;ri--){
     const anim=rewardKeyAnimations[ri],p=Math.min(1,(t-anim.started)/anim.duration),q=1-p;
     const target=getKeyBadgeWorldTarget();
@@ -1690,6 +1703,8 @@ function frame(t) {
 
 const workshop=createWorkshop();
 scene.add(workshop.group);
+const libraryDoor=createLibraryDoor();
+workshop.group.add(libraryDoor);
 let workshopFocus=null;
 const workshopUI=createWorkshopUI({
   onRequestOpen:target=>openWorkshop(target),
@@ -1719,6 +1734,9 @@ function workshopTarget(){
   return workshopTargetAt(cam.x,cam.z);
 }
 function workshopObjective(){
+  if(state.libraryJourney){
+    return "Reading Library · Walk through the brass doorway or press E near its entrance.";
+  }
   const p=workshopUI.progress();
   if(p.discovery)return "Sunwater mission complete · Wheel powered · Prism activated.";
   const prism=markerUnlocked(p), x=prism?28:20.5, z=prism?-6:1;
@@ -1767,9 +1785,38 @@ function openWorkshop(target){
   state.open=true;for(const k in keys)keys[k]=false;
   workshopUI.updatePrompt(null);workshopUI.open(target);
 }
+function openCourtyardLibrary(){
+  if(!state.playing||!state.expedition||state.open)return;
+  workshopFocus=null;
+  for(const k in keys)keys[k]=false;
+  $("libraryDoorInteract").hidden=true;
+  $("workshopNavigation").hidden=true;
+  openReadingLibrary(state.libraryLanguage||"go",{
+    canvas:view,renderer,camera,
+    onExit:()=>{
+      cam.x=24;cam.z=6.6;cam.y=2.3;cam.yaw=0;cam.pitch=-.04;
+      drag=null;for(const k in keys)keys[k]=false;
+    }
+  });
+}
+function enterLibraryJourney(language){
+  setRealm("go");
+  state.expedition=true;state.libraryJourney=true;
+  state.libraryLanguage=language==="go"?"go":"python";
+  state.learning=false;state.challenge=false;state.solved=0;
+  state.coins=0;state.won=false;state.open=false;state.keys.clear();state.seen.clear();
+  $("learningStudio").hidden=true;
+  start();
+  cam.x=24;cam.z=4.65;cam.yaw=Math.PI;cam.pitch=.06;
+  workshop.group.visible=true;treasureChests.forEach(c=>c.group.visible=false);
+  $("workshopNavigation").hidden=true;$("workshopHelp").hidden=true;
+}
+setLibraryEntryHandler(enterLibraryJourney);
+$("libraryDoorInteract").onclick=openCourtyardLibrary;
 $("workshopStart").onclick=()=>{
   setRealm("go");
   state.expedition=true;state.learning=false;state.challenge=false;state.solved=0;
+  state.libraryLanguage="go";
   state.coins=0;state.won=false;state.open=false;state.keys.clear();state.seen.clear();
   cam.x=13;cam.z=4;cam.yaw=Math.PI/2;cam.pitch=-.04;
   start();
@@ -1784,6 +1831,7 @@ try {
   buildWorld();
   $("loading").textContent = ""; $("pythonStart").disabled = $("goStart").disabled = $("pythonChallenge").disabled = $("goChallenge").disabled = false;
   $("workshopStart").disabled=false;
+  document.querySelectorAll("[data-open-library]").forEach(b=>b.disabled=false);
   requestAnimationFrame(frame);
 } catch (err) {
   $("loading").textContent = "Could not load the world. Refresh the page.";

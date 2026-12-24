@@ -217,7 +217,8 @@
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
 <link rel="stylesheet" href="workshop.css?v=2">
-<link rel="stylesheet" href="library.css?v=1">
+<link rel="stylesheet" href="library.css?v=2">
+<button id="libraryDoorInteract" type="button" hidden>Enter Reading Library · E</button>
 <button id="workshopInteract" type="button" hidden>Interact · E</button>
 <dialog id="workshopDialog" aria-labelledby="workshopTitle"></dialog>
 <dialog id="workshopTutorial" aria-labelledby="tutorialTitle">
@@ -254,7 +255,7 @@
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
  <section class="workshop-entry"><div><strong>Sunwater Workshop</strong><br><small>Explore a connected courtyard and restore its waterwheel through code.</small></div><button id="workshopStart" disabled>Explore the workshop →</button></section>
- <section class="workshop-entry"><div><strong>3D Reading Library</strong><br><small>Learn concepts through real-life examples and explained code.</small></div><div><button data-open-library="python">Python hall →</button> <button data-open-library="go">Go hall →</button></div></section>
+ <section class="workshop-entry"><div><strong>3D Reading Library</strong><br><small>Visit the library entrance in the courtyard and study real-life examples.</small></div><div><button data-open-library="python" disabled>Python library →</button> <button data-open-library="go" disabled>Go library →</button></div></section>
  <div class="start-choices">
   <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, flower gardens and fountains. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
@@ -312,8 +313,8 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 
 <script src="chambers.js"></script>
-<script type="module" src="library.js?v=1"></script>
-<script type="module" src="game.js?v=20261225-reading-library"></script>
+<script type="module" src="library.js?v=2"></script>
+<script type="module" src="game.js?v=20261225-library-door"></script>
 <script type="module">
   let academyModule = null, academyCssPromise = null;
   async function openLearningAcademy(language) {
@@ -333,7 +334,7 @@
         });
       }
       await academyCssPromise;
-      if (!academyModule) academyModule = import("./academy.js?v=20261225-reading-library").catch(error => { academyModule = null; throw error; });
+      if (!academyModule) academyModule = import("./academy.js?v=20261225-library-door").catch(error => { academyModule = null; throw error; });
       await academyModule;
       window.openOdysseyLearningAcademy(language);
     } catch (error) {
