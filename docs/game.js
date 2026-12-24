@@ -73,9 +73,8 @@ const sky = add(new THREE.SphereGeometry(205, 32, 16), new THREE.ShaderMaterial(
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: "varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
   fragmentShader: `varying vec3 d; void main(){ float h = max(normalize(d).y, 0.0);
-    vec3 c = mix(vec3(0.08,0.25,0.22), vec3(0.34,0.55,0.43), smoothstep(0.0,0.36,h));
-    c = mix(c, vec3(0.48,0.43,0.29), smoothstep(0.34,0.78,h));
-    c = mix(c, vec3(0.025,0.075,0.075), smoothstep(0.78,1.0,h)); gl_FragColor = vec4(c,1.0); }`
+    vec3 c = mix(vec3(0.85,0.56,0.60), vec3(0.45,0.36,0.70), smoothstep(0.0,0.2,h));
+    c = mix(c, vec3(0.08,0.12,0.32), smoothstep(0.15,0.7,h)); gl_FragColor = vec4(c,1.0); }`
 }), 0, 0, 0);
 sky.renderOrder = -1;
 const starPos = [], starColors = [];
