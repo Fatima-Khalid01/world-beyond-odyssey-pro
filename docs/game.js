@@ -1394,6 +1394,8 @@ function applyRenderSize(){
   renderWidth=w;renderHeight=h;
 }
 function frame(t) {
+  // The reading hall owns rendering and input while it is open.
+  if(document.body.classList.contains("library-active")){last=t;lastFrameDraw=t;requestAnimationFrame(frame);return;}
   updateRoyalKeyGlow(t);
   const rawFrameMs=lastFrameDraw?Math.min(100,t-lastFrameDraw):16.7;
   lastFrameDraw=t;

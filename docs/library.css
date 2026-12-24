@@ -1,0 +1,64 @@
+/* The reading hall has its own canvas and is isolated from the adventure HUD. */
+body.library-active{overflow:hidden!important}
+#readingLibrary{position:fixed;inset:0;z-index:1000;background:#253641;color:#f4ead7;font:15px/1.55 "Segoe UI",system-ui,sans-serif;isolation:isolate}
+#readingLibrary *{box-sizing:border-box}
+#readingLibrary [hidden]{display:none!important}
+#readingLibrary .rl-view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#readingLibrary button{font:inherit;color:#f7e9cf;background:#26343a;border:1px solid #ac9162;border-radius:9px;padding:9px 15px;cursor:pointer;line-height:1.3}
+#readingLibrary button:hover{background:#38464a;border-color:#f1cf91}
+#readingLibrary button:focus-visible,#readingLibrary input:focus-visible{outline:3px solid #e6bd78;outline-offset:3px}
+#readingLibrary button:disabled{opacity:.45;cursor:default}
+#readingLibrary .rl-header{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#readingLibrary .rl-header nav{display:flex;gap:8px;pointer-events:auto}
+#readingLibrary .rl-title,#readingLibrary .rl-controls,#readingLibrary .rl-interact{background:#171e22e8;border:1px solid #8d7653;border-radius:11px;box-shadow:0 6px 28px #0005}
+#readingLibrary .rl-title{padding:10px 16px;display:flex;flex-direction:column}
+#readingLibrary .rl-title span,#readingLibrary .rl-kicker{font-size:10px;letter-spacing:.15em;font-weight:750;color:#d8af71;text-transform:uppercase}
+#readingLibrary .rl-title strong{font:600 22px/1.3 Georgia,serif;color:#f3ddb3}
+#readingLibrary .rl-title small{color:#c3c5b9;font-size:12px}
+#readingLibrary .rl-controls{position:absolute;bottom:16px;left:16px;padding:8px 13px;font-size:12px;color:#e3dccd;pointer-events:none}
+#readingLibrary .rl-controls b{color:#d5a565}
+#readingLibrary .rl-center{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#f2e5c5ad;transform:translate(-50%,-50%);pointer-events:none}
+#readingLibrary .rl-interact{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);white-space:normal;max-width:90vw;color:#f9dfac}
+#readingLibrary .rl-dialog{color:#efe7d7;background:#19252b;border:1px solid #9c8055;border-radius:17px;width:min(800px,calc(100vw - 28px));max-width:none;max-height:92vh;overflow:auto;padding:clamp(18px,3.5vw,34px);box-shadow:0 25px 80px #0009}
+#readingLibrary .rl-dialog::backdrop{background:#101820b8;backdrop-filter:blur(3px)}
+#readingLibrary .rl-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:1px solid #67563e;padding-bottom:12px;margin-bottom:18px}
+#readingLibrary h2,#readingLibrary h3{font-family:Georgia,serif;font-weight:600;color:#f2dbaf;line-height:1.2;margin:5px 0 10px}
+#readingLibrary h2{font-size:clamp(24px,4vw,35px)}
+#readingLibrary h3{font-size:clamp(21px,3vw,27px)}
+#readingLibrary p{margin:8px 0 14px}
+#readingLibrary .rl-lead{font-size:18px;line-height:1.7}
+#readingLibrary .rl-tabs,#readingLibrary .rl-footer{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+#readingLibrary button[aria-pressed="true"],#readingLibrary button.rl-primary{background:#d6b273;color:#21241f;border-color:#efd19a;font-weight:700}
+#readingLibrary .rl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}
+#readingLibrary .rl-card{display:flex;align-items:center;text-align:left;gap:12px;background:#222e32;padding:12px}
+#readingLibrary .rl-card strong,#readingLibrary .rl-card small{display:block}
+#readingLibrary .rl-card small{font-size:12px;color:#c0c6bc;margin-top:3px}
+#readingLibrary .rl-number{font:600 22px Georgia,serif;color:#d4ad70}
+#readingLibrary .rl-reading-progress{height:5px;background:#3b4039;border-radius:6px;overflow:hidden;margin:4px 0 19px}
+#readingLibrary .rl-reading-progress i{display:block;height:100%;background:#d8ae70}
+#readingLibrary .rl-content{min-height:170px}
+#readingLibrary .rl-bridge,#readingLibrary .rl-result{border:1px solid #79613f;background:#302d25;border-radius:11px;padding:13px 16px;margin:15px 0}
+#readingLibrary .rl-bridge strong{color:#e3bd81}
+#readingLibrary .rl-bridge p:last-child{margin-bottom:0}
+#readingLibrary pre{background:#10191e;color:#c5e4cf;border:1px solid #40504b;border-radius:11px;padding:16px;overflow:auto;line-height:1.5;font:14px/1.55 Consolas,"Courier New",monospace;white-space:pre}
+#readingLibrary .rl-steps{padding-left:24px}
+#readingLibrary .rl-steps li{padding:4px 0}
+#readingLibrary .rl-demo label{display:inline-flex;flex-direction:column;gap:4px;margin:5px 12px 5px 0;color:#d7c9af}
+#readingLibrary .rl-demo input{font:inherit;background:#10191e;color:#f3e8d3;border:1px solid #92774e;border-radius:8px;padding:8px 10px;max-width:100%;width:150px}
+#readingLibrary .rl-result{font-family:Consolas,monospace;color:#cce5d0}
+#readingLibrary .rl-result p{margin:3px 0}
+#readingLibrary .rl-footer{border-top:1px solid #67563e;padding-top:15px;margin-bottom:0}
+#readingLibrary .rl-footer .rl-primary{margin-left:auto}
+#readingLibrary .rl-touch{display:none;position:absolute;bottom:65px;left:12px;touch-action:none;text-align:center}
+#readingLibrary .rl-touch button{touch-action:none;padding:10px;margin:2px}
+@media(pointer:coarse){#readingLibrary .rl-touch{display:block}#readingLibrary .rl-interact{bottom:180px}}
+@media(max-width:620px){
+ #readingLibrary .rl-header{top:8px;left:8px;right:8px}
+ #readingLibrary .rl-title{padding:7px 9px}
+ #readingLibrary .rl-title span{font-size:8px;letter-spacing:.05em}
+ #readingLibrary .rl-title strong{font-size:16px}
+ #readingLibrary .rl-header nav{gap:4px}
+ #readingLibrary .rl-header button{font-size:12px;padding:7px}
+ #readingLibrary .rl-controls{font-size:10px;bottom:8px;left:8px}
+ #readingLibrary .rl-grid{grid-template-columns:1fr}
+}

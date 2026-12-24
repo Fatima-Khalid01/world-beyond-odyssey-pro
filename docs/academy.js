@@ -285,6 +285,7 @@
   }
   window.openOdysseyLearningAcademy = language => {
     if(language==="go"||language==="python") lang=language;
+    const libraryButton=$("lsLibrary");if(libraryButton)libraryButton.dataset.openLibrary=lang;
     index=0;tab="learn";slide=0;quiz=0;
     renderMap();
   };
