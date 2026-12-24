@@ -601,17 +601,18 @@ function showGatePanel(){
 function applyKeyFinish(key,kind="gold"){
  const blue=kind==="chest"||kind==="blue";
  const grey=kind==="first"||kind==="chest";
- const main=grey?0x92999f:(blue?0x168fff:0xffd36a);
- const glow=grey?0x303840:(blue?0x087dff:0x8b4b08);
+ const main=grey?0x92999f:(blue?0x168fff:0xffd700);
+ const glow=grey?0x303840:(blue?0x087dff:0xffa900);
+ const goldFinishRoughness=.085;
  key.traverse(node=>{
   if(!node.isMesh)return;
   const finish=material=>{
    const m=material.clone();
    if(m.color)m.color.setHex(main);
    if("metalness" in m)m.metalness=.94;
-   if("roughness" in m)m.roughness=grey?.2:.19;
+   if("roughness" in m)m.roughness=grey ? .2 : goldFinishRoughness;
    if(m.emissive)m.emissive.setHex(glow);
-   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.28;
+   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.42;
    if("envMapIntensity" in m)m.envMapIntensity=1.8;
    if("clearcoat" in m&&!grey)m.clearcoat=.9;
    if("clearcoatRoughness" in m&&!grey)m.clearcoatRoughness=.12;
