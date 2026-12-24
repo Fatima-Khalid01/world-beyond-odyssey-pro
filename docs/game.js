@@ -13,10 +13,11 @@ let chestCameraBlend = 0;
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true,powerPreference:"high-performance"});}
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or graphics driver.";throw error;}
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+// Scene meshes do not cast dynamic shadows; skip the unused shadow pass on integrated GPUs.
+renderer.shadowMap.enabled = false;
+renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -742,6 +743,9 @@ function updateRoyalKeyGlow(t){
   for(let i=royalFireflySets.length-1;i>=0;i--){
     const set=royalFireflySets[i];
     if(!set.root.parent){royalFireflySets.splice(i,1);continue;}
+    let visible=true;
+    for(let node=set.root;node;node=node.parent){if(!node.visible){visible=false;break;}}
+    if(!visible)continue;
     set.particles.forEach(({orb,base,phase,speed})=>{
       const drift=t*.001*speed+phase;
       orb.position.set(
@@ -1202,7 +1206,7 @@ function restoreLocalProgress(language,mode,level){try{const saved=JSON.parse(lo
 function start() {
   gateOpeningOrbs.forEach(item=>{scene.remove(item.orb);item.orb.material.dispose();});
   gateOpeningOrbs.length=0;
-  gates.forEach(g=>{g.userData.openProgress=0;g.userData.orbsSpawned=false;});
+  gates.forEach(g=>{g.userData.openProgress=0;g.userData.orbsSpawned=false;g.userData.glowFinished=false;g.userData.glowMaterials=null;});
   cam.y=2.3;cam.yaw = 0; state.health=3;state.batsCleared=0;state.invulnerableUntil=0;ensureDamageUI();healthHud.textContent="♥ ♥ ♥";state.playing = true; $("start").hidden = true; document.activeElement.blur();
   treasureChests.forEach(chest=>{
     chest.group.visible=!state.learning&&chest.index<=state.solved;
@@ -1341,7 +1345,7 @@ view.addEventListener("pointermove", e => {
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
 let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,lastLightCull=0,frameTimeAverage=16.7;
-let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1.1);
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,.9);
 renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
@@ -1371,7 +1375,8 @@ function frame(t) {
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
   if(t-lastResolutionCheck>1400){
     lastResolutionCheck=t;
-    const nextScale=frameTimeAverage>25?Math.max(0.8,renderScale-0.08):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1.1),renderScale+0.025):renderScale;
+    const maxScale=Math.min(devicePixelRatio||1,.9);
+    const nextScale=frameTimeAverage>19?Math.max(.62,renderScale-.09):frameTimeAverage<16.5?Math.min(maxScale,renderScale+.015):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   // Smoothly lift the camera into a gentle overhead chest view as the player approaches.
@@ -1512,7 +1517,7 @@ function frame(t) {
       spawnGateOpeningOrbs(g);
     }
     // Golden magical sheen while the gate begins to open.
-    if(target>0){
+    if(target>0&&!g.userData.glowFinished){
       if(!g.userData.glowMaterials){
         g.userData.glowMaterials=[];
         g.traverse(node=>{
@@ -1526,6 +1531,7 @@ function frame(t) {
       if(g.userData.openProgress>=1){
         g.userData.glowMaterials.forEach(({mat,color,intensity})=>{mat.emissive.copy(color);mat.emissiveIntensity=intensity;});
         g.userData.glowMaterials=null;
+        g.userData.glowFinished=true;
       }
     }
     g.children.forEach((hinge,j)=>{hinge.rotation.y=(j===0?-1:1)*g.userData.openProgress*1.28;});
@@ -1537,6 +1543,7 @@ function frame(t) {
      const started=keyCollecting.get(i),fading=started!==undefined;
      const alreadyCollected=state.firstKeys.has(i);
      const active=!state.learning && i===state.solved && (!alreadyCollected||fading);
+     if(!active&&!fading){k.key.visible=false;k.light.visible=false;k.halo.visible=false;k.spark.visible=false;continue;}
      k.key.visible=active;k.light.visible=active;k.halo.visible=active;k.spark.visible=active;
      k.key.rotation.y=t/500;
      if(fading){
