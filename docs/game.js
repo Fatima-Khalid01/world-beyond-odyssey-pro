@@ -719,9 +719,9 @@ function beginGateUnlock(chapter){
   const target=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
   const hasCarriedKey=carriedKeyKind==="gold";
   const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;updateKeyBadge();
-  // Reverse the model around its shaft axis: the narrow toothed bit faces into the lock,
-  // while the round bow remains outside and visible.
-  mesh.rotation.set(0,Math.PI,0);
+  // Stand the key shaft perpendicular to the lock face: the toothed bit leads into
+  // the keyhole and the round bow stays outside, facing the player.
+  mesh.rotation.set(Math.PI/2,0,0);
   const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
   mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
   gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1550});
@@ -1264,8 +1264,8 @@ function frame(t) {
       if(p>=1){
         // Seat the blue key against the front lock and twist it before the lid releases.
         anim.chest.model.attach(anim.mesh);
-        // Reverse the key so its narrow toothed bit, not its round bow, meets the chest keyhole.
-        anim.mesh.position.set(0,.55,.755);anim.mesh.rotation.set(0,Math.PI,0);
+        // Point the key's toothed tail straight into the chest lock; keep its bow outside.
+        anim.mesh.position.set(0,.55,.755);anim.mesh.rotation.set(Math.PI/2,0,0);
         anim.phase="turn";anim.turnStarted=t;
         banner("Blue key accepted!","The key is seated in the chest lock…");
         beep([784,988,1175]);
