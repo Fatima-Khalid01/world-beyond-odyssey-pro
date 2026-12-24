@@ -13,11 +13,12 @@ let chestCameraBlend = 0;
 const keys = {};
 
 let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:false,powerPreference:"high-performance"});}
+try{renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true,powerPreference:"high-performance"});}
 catch(error){const loading=$("loading");if(loading)loading.textContent="WebGL could not start on this browser or device. Try updating your browser or graphics driver.";throw error;}
-// Scene meshes do not cast dynamic shadows; skip the unused shadow pass on integrated GPUs.
-renderer.shadowMap.enabled = false;
-renderer.shadowMap.autoUpdate = false;
+// Restore the original shadow setup for the scene’s crisp lighting and depth.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1345,7 +1346,7 @@ view.addEventListener("pointermove", e => {
 CHAMBERS.forEach(() => $("dots").appendChild(document.createElement("i")));
 
 let last=0,lastHud=0,lastFrameDraw=0,lastResolutionCheck=0,lastInteractionCheck=0,lastPerformanceUpdate=0,lastLightCull=0,frameTimeAverage=16.7;
-let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,.9);
+let renderWidth=0,renderHeight=0,renderScale=Math.min(devicePixelRatio||1,1.1);
 renderer.info.autoReset=false;
 function applyRenderSize(){
   const w=innerWidth,h=innerHeight;
@@ -1375,8 +1376,8 @@ function frame(t) {
   // Adapt internal resolution gradually: preserve clarity when smooth, reduce GPU load when frames slow.
   if(t-lastResolutionCheck>1400){
     lastResolutionCheck=t;
-    const maxScale=Math.min(devicePixelRatio||1,.9);
-    const nextScale=frameTimeAverage>19?Math.max(.62,renderScale-.09):frameTimeAverage<16.5?Math.min(maxScale,renderScale+.015):renderScale;
+    const maxScale=Math.min(devicePixelRatio||1,1.1);
+    const nextScale=frameTimeAverage>25?Math.max(.8,renderScale-.08):frameTimeAverage<18?Math.min(maxScale,renderScale+.025):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
   // Smoothly lift the camera into a gentle overhead chest view as the player approaches.
