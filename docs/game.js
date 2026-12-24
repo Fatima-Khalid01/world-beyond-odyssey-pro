@@ -356,7 +356,14 @@ function buildIsland(i) {
   for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
   const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
   const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.96);insideKey.position.set(0,.865,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
-  const keyLight=new THREE.PointLight(0xffc653,1.15,3.4);keyLight.position.set(0,1.22,.34);chestModel.add(keyLight);
+  // A warm, visible treasure glow rises from the chest when its lid opens.
+  const treasureAuraMaterial=new THREE.MeshBasicMaterial({color:0xffc83f,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const treasureAura=new THREE.Mesh(new THREE.SphereGeometry(.72,16,12),treasureAuraMaterial);
+  treasureAura.position.set(0,1.04,.05);treasureAura.scale.set(1.34,.68,1.08);chestModel.add(treasureAura);
+  const treasureBeamMaterial=new THREE.MeshBasicMaterial({color:0xffd45a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const treasureBeam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.5,1.48,16,1,true),treasureBeamMaterial);
+  treasureBeam.position.set(0,1.34,.02);chestModel.add(treasureBeam);
+  const keyLight=new THREE.PointLight(0xffc653,.35,4.8);keyLight.position.set(0,1.08,.34);chestModel.add(keyLight);
   const promptCanvas=document.createElement("canvas");promptCanvas.width=640;promptCanvas.height=112;
   const promptCtx=promptCanvas.getContext("2d");
   promptCtx.fillStyle="rgba(25,17,10,.88)";promptCtx.beginPath();promptCtx.roundRect(8,8,624,96,24);promptCtx.fill();
@@ -380,7 +387,7 @@ function buildIsland(i) {
     const reward={x:coinX,z:coinZ,group:coinGroup,baseY:1.12,phase:rewardIndex+i*.7,popStarted:0,popStartY:1.92};
     rewardCoins.push(reward);treasureChestCoins.push(reward);
   }
-  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,lidPivot,insideKey,keyPrompt,baseModelY:chestBaseY,halo:chestHalo,boundary:chestBoundary,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
+  treasureChests.push({index:i,x:chestX,z:chestZ,group:chestGroup,model:chestModel,lidPivot,insideKey,keyPrompt,treasureAura,treasureBeam,keyLight,baseModelY:chestBaseY,halo:chestHalo,boundary:chestBoundary,light:chestLight,coins:rewardCoins,opened:false,opening:false,openProgress:0,unlocking:false,openingAt:0,rewardSolved:false,rewardPrompted:false});
 
   for (let k = 0; k < 5; k++) {                                    // coins
     const x = Math.sin(k*1.7+i)*0.9, cz = z + 4 + k*4.2;
@@ -677,11 +684,11 @@ function applyKeyFinish(key,kind="gold"){
   if(!node.isMesh)return;
   const finish=material=>{
    const m=material.clone();
-   if(m.color)m.color.setHex(main);
-   if("metalness" in m)m.metalness=.94;
-   if("roughness" in m)m.roughness=grey ? .2 : goldFinishRoughness;
-   if(m.emissive)m.emissive.setHex(glow);
-   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:.48;
+   if(m.color)m.color.setHex(grey?0x92999f:(blue?0x168fff:0xdcae43));
+   if("metalness" in m)m.metalness=grey?.78:.97;
+   if("roughness" in m)m.roughness=grey?.2:.22;
+   if(m.emissive)m.emissive.setHex(grey?0x303840:(blue?0x087dff:0x5a3908));
+   if("emissiveIntensity" in m)m.emissiveIntensity=grey?.22:(blue?.48:.16);
    if("envMapIntensity" in m)m.envMapIntensity=1.8;
    if("clearcoat" in m&&!grey)m.clearcoat=.9;
    if("clearcoatRoughness" in m&&!grey)m.clearcoatRoughness=.12;
@@ -1200,7 +1207,7 @@ function start() {
   treasureChests.forEach(chest=>{
     chest.group.visible=!state.learning&&chest.index<=state.solved;
     chest.opened=false;chest.opening=false;chest.openProgress=0;chest.unlocking=false;chest.rewardSolved=false;chest.rewardPrompted=false;chest.reminderShown=false;
-    chest.model.rotation.set(0,0,0);chest.lidPivot.rotation.set(0,0,0);chest.insideKey.visible=true;chest.keyPrompt.visible=false;chest.halo.material.opacity=.52;chest.light.intensity=.85;
+    chest.model.rotation.set(0,0,0);chest.lidPivot.rotation.set(0,0,0);chest.insideKey.visible=true;chest.keyPrompt.visible=false;chest.halo.material.opacity=.52;chest.light.intensity=.85;chest.treasureAura.material.opacity=0;chest.treasureBeam.material.opacity=0;chest.keyLight.intensity=.35;
     chest.coins.forEach(coin=>{coin.group.visible=false;coin.group.position.y=coin.baseY;});
   });
   chestKeyAnimations.forEach(anim=>disposeTransientKey(anim.mesh));
@@ -1372,7 +1379,7 @@ function frame(t) {
     const d=Math.hypot(cam.x-chest.x,cam.z-chest.z);
     return !best||d<best.distance?{chest,distance:d}:best;
   },null);
-  const chestViewTarget=state.playing&&nearestChest&&nearestChest.distance<6.2?1:0;
+  const chestViewTarget=state.playing&&nearestChest&&nearestChest.distance<6.2&&!nearestChest.chest.rewardSolved?1:0;
   chestCameraBlend+=(chestViewTarget-chestCameraBlend)*Math.min(1,dt*2.8);
   const cameraY=(cam.y||2.3)+chestCameraBlend*.65;
   const cameraPitch=cam.pitch-chestCameraBlend*.58;
@@ -1393,6 +1400,8 @@ function frame(t) {
     if(p>=1){
       disposeTransientKey(anim.mesh);
       carriedKeyKind="gold";updateKeyBadge();
+      // Restore the normal first-person view once the royal key reaches the HUD.
+      cam.yaw=0;cam.pitch=-0.04;chestCameraBlend=0;
       const badge=$("companionKeyHud");if(badge){badge.classList.remove("key-claimed");void badge.offsetWidth;badge.classList.add("key-claimed");}
       const openedAt=t;
       anim.chest.coins.forEach((coin,n)=>{coin.group.visible=true;coin.group.position.y=coin.popStartY+n*.1;coin.popStarted=openedAt;});
@@ -1454,6 +1463,9 @@ function frame(t) {
     chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.035;
     chest.halo.material.opacity=.98-.36*p;
     chest.light.intensity=2.35-.55*p;
+    chest.treasureAura.material.opacity=.3*ease;
+    chest.treasureBeam.material.opacity=.2*ease;
+    chest.keyLight.intensity=.35+2.75*ease;
     if(p>=1){chest.opening=false;chest.opened=true;state.open=false;beep([784,988,1175,1568,1760]);}
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
