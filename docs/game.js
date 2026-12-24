@@ -635,6 +635,17 @@ function makeRoyalKey(kind="gold"){
  applyKeyFinish(key,kind);
  return key;
 }
+function lockInsertionQuaternion(lock=null){
+  const inward=new THREE.Vector3(0,0,-1);
+  if(lock){lock.updateWorldMatrix(true,false);inward.transformDirection(lock.matrixWorld);}
+  // The GLB key's shaft runs along local +X and its round bow is at the -X end.
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),inward);
+}
+function turnKeyAroundShaft(mesh,baseQuaternion,angle){
+  mesh.quaternion.copy(baseQuaternion);
+  // Turn around the key's own shaft axis, not around the face of the lock.
+  mesh.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),angle));
+}
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
   const key=makeRoyalKey(chestKey?"first":kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
@@ -705,30 +716,34 @@ function launchRoyalKeyToHud(chest){
 }
 function launchKeyToChest(index){
   const chest=treasureChests[index];if(!chest)return;
-  // The blue key appears only for the chest interaction; it is never carried beside the player.
+  // The first key is grey. Its shaft is aligned with the chest's inward (-Z) axis.
   carriedKeyKind=null;updateKeyBadge();
   const mesh=createCompanionKey(cam.x,cam.y,cam.z,"chest");
-  const start=mesh.position.clone();
-  chest.model.updateMatrixWorld(true);
-  const target=chest.model.localToWorld(new THREE.Vector3(0,.55,.755));
-  const control=start.clone().lerp(target,.5);control.y=Math.max(start.y,target.y)+.82;
-  chestKeyAnimations.push({mesh,start,control,target,chest,started:performance.now(),duration:1280,phase:"fly",turnStarted:0});
+  const start=mesh.position.clone(),baseQuaternion=lockInsertionQuaternion();
+  mesh.quaternion.copy(baseQuaternion);
+  chest.model.updateWorldMatrix(true,false);
+  // First arrive just in front of the keyhole, then slide only the shaft straight inside.
+  const approach=chest.model.localToWorld(new THREE.Vector3(0,.53,1.18));
+  const control=start.clone().lerp(approach,.5);control.y=Math.max(start.y,approach.y)+.82;
+  chestKeyAnimations.push({mesh,start,control,approach,chest,baseQuaternion,started:performance.now(),duration:1280,phase:"fly",insertStarted:0,turnStarted:0});
 }
 function beginGateUnlock(chapter){
-  const lock=gateLocks[chapter];if(!lock)return;const keys=[];
-  // The lock face is at z=.43. Keep the key's round bow outside by
-  // placing its centre forward; its toothed end alone reaches the keyhole.
-  const hole=lock.localToWorld(new THREE.Vector3(0,-.02,.43));
-  const target=lock.localToWorld(new THREE.Vector3(0,-.02,.84));
+  const lock=gateLocks[chapter];if(!lock)return;
+  lock.updateWorldMatrix(true,false);
+  const baseQuaternion=lockInsertionQuaternion(lock);
+  // The padlock face is local +Z. The key bows at local -X, so after alignment
+  // the bow stays forward/outside (+Z) while only the long +X shaft points inward (-Z).
+  const approach=lock.localToWorld(new THREE.Vector3(0,.08,.95));
+  const target=lock.localToWorld(new THREE.Vector3(0,.08,.65));
   const hasCarriedKey=carriedKeyKind==="gold";
-  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();carriedKeyKind=null;updateKeyBadge();
-  // The key model's shaft runs along Y: rotate it so the teeth point inward (-Z)
-  // and the round bow remains visibly outside (+Z).
-  mesh.rotation.set(Math.PI/2,0,0);
-  const start=hasCarriedKey?mesh.position.clone():target.clone().add(new THREE.Vector3(0,1.1,1.8));
-  mesh.position.copy(start);if(!mesh.parent)scene.add(mesh);
-  gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start,target,side:0}],started:performance.now(),duration:1100,turnDuration:620,phase:"slide",hole});
-  state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","Your floating golden key glides into the ancient lock…");beep([523,659,784,988]);
+  const mesh=hasCarriedKey?createCompanionKey(cam.x,cam.y,cam.z,"gold"):makeRoyalKey();
+  mesh.scale.setScalar(.64);
+  carriedKeyKind=null;updateKeyBadge();
+  mesh.quaternion.copy(baseQuaternion);
+  const start=mesh.position.clone();
+  if(!mesh.parent)scene.add(mesh);
+  gateUnlockAnimations.push({chapter,lock,keys:[{mesh,start}],approach,target,baseQuaternion,started:performance.now(),duration:700,insertDuration:520,turnDuration:560,phase:"fly",phaseStarted:0,turnStarted:0});
+  state.open=true;$("gatePanel").hidden=true;banner("The golden key awakens","The key bow stays outside as its shaft approaches the ancient lock…");beep([523,659,784,988]);
 }
 
 function submitGateOffer(){
@@ -1259,26 +1274,34 @@ function frame(t) {
     if(anim.phase==="fly"){
       const elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3),q=1-ease;
       anim.mesh.position.set(
-        q*q*anim.start.x+2*q*ease*anim.control.x+ease*ease*anim.target.x,
-        q*q*anim.start.y+2*q*ease*anim.control.y+ease*ease*anim.target.y,
-        q*q*anim.start.z+2*q*ease*anim.control.z+ease*ease*anim.target.z
+        q*q*anim.start.x+2*q*ease*anim.control.x+ease*ease*anim.approach.x,
+        q*q*anim.start.y+2*q*ease*anim.control.y+ease*ease*anim.approach.y,
+        q*q*anim.start.z+2*q*ease*anim.control.z+ease*ease*anim.approach.z
       );
-      anim.mesh.rotation.y=t/360;anim.mesh.rotation.z=Math.sin(p*Math.PI)*.24;
+      anim.mesh.quaternion.copy(anim.baseQuaternion);
       if(p>=1){
-        // Seat the blue key against the front lock and twist it before the lid releases.
         anim.chest.model.attach(anim.mesh);
-        // Point the key's toothed tail straight into the chest lock; keep its bow outside.
-        // Keep the round bow outside the chest; only the toothed shaft reaches the keyhole.
-        anim.mesh.position.set(0,.55,1.16);anim.mesh.rotation.set(Math.PI/2,0,0);
-        anim.phase="turn";anim.turnStarted=t;
-        banner("Blue key accepted!","The key is seated in the chest lock…");
+        // The keyhole is at the front (+Z). The bow remains outside; the shaft faces -Z.
+        anim.mesh.position.set(0,.53,1.18);
+        anim.mesh.quaternion.copy(anim.baseQuaternion);
+        anim.phase="insert";anim.insertStarted=t;
+        banner("Grey key aligned!","Its round bow stays outside. The grey shaft is sliding straight into the chest lock…");
         beep([784,988,1175]);
+      }
+    }else if(anim.phase==="insert"){
+      const p=Math.min(1,(t-anim.insertStarted)/560),ease=1-Math.pow(1-p,3);
+      anim.mesh.position.set(0,.53,1.18+(.91-1.18)*ease);
+      anim.mesh.quaternion.copy(anim.baseQuaternion);
+      if(p>=1){
+        anim.mesh.position.set(0,.53,.91);
+        anim.phase="turn";anim.turnStarted=t;
+        banner("Shaft inserted!","The key's round bow is still outside the lock. Now the key is turning…");
+        beep([988,1175,1318]);
       }
     }else{
       const p=Math.min(1,(t-anim.turnStarted)/760),ease=1-Math.pow(1-p,3);
-      anim.mesh.rotation.z=ease*Math.PI*2;
-      anim.mesh.position.z=.755+.025*Math.sin(p*Math.PI);
-      anim.mesh.scale.setScalar(.72*(1-.12*ease));
+      anim.mesh.position.set(0,.53,.91);
+      turnKeyAroundShaft(anim.mesh,anim.baseQuaternion,ease*Math.PI*2);
       if(p>=1){
         disposeTransientKey(anim.mesh);
         anim.chest.unlocking=false;anim.chest.opening=true;anim.chest.openingAt=t;
@@ -1300,21 +1323,32 @@ function frame(t) {
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started;
-    const slide=Math.min(1,elapsed/anim.duration),slideEase=1-Math.pow(1-slide,3);
-    anim.keys.forEach(({mesh,start,target})=>{
-      mesh.position.lerpVectors(start,target,slideEase);
-      // The bow stays outside while the shaft slides straight into the keyhole.
-      mesh.rotation.set(Math.PI/2,0,0);
-      if(elapsed>=anim.duration){
-        const turn=Math.min(1,(elapsed-anim.duration)/anim.turnDuration);
-        mesh.rotation.z=turn*Math.PI*.72;
-      }
-    });
-    if(elapsed>=anim.duration){
-      const lift=Math.min(1,(elapsed-anim.duration-anim.turnDuration)/430),shackle=anim.lock.userData.shackleGroup;
+    const entry=anim.keys[0],mesh=entry.mesh;
+    if(anim.phase==="fly"){
+      const p=Math.min(1,elapsed/anim.duration),ease=1-Math.pow(1-p,3);
+      mesh.position.lerpVectors(entry.start,anim.approach,ease);
+      mesh.quaternion.copy(anim.baseQuaternion);
+      if(p>=1){mesh.position.copy(anim.approach);anim.phase="insert";anim.phaseStarted=t;}
+    }else if(anim.phase==="insert"){
+      const p=Math.min(1,(t-anim.phaseStarted)/anim.insertDuration),ease=1-Math.pow(1-p,3);
+      mesh.position.lerpVectors(anim.approach,anim.target,ease);
+      mesh.quaternion.copy(anim.baseQuaternion);
+      if(p>=1){mesh.position.copy(anim.target);anim.phase="turn";anim.turnStarted=t;}
+    }else{
+      const turnElapsed=t-anim.turnStarted;
+      const turn=Math.min(1,turnElapsed/anim.turnDuration);
+      mesh.position.copy(anim.target);
+      // Rotate around local +X (the key shaft), not around the lock face.
+      turnKeyAroundShaft(mesh,anim.baseQuaternion,turn*Math.PI*.72);
+      const lift=Math.min(1,Math.max(0,(turnElapsed-anim.turnDuration)/430)),shackle=anim.lock.userData.shackleGroup;
       if(shackle){shackle.position.y=1.02+lift*.72;shackle.rotation.z=lift*.18;}
+      if(turnElapsed>anim.turnDuration+650){
+        anim.keys.forEach(k=>disposeTransientKey(k.mesh));
+        anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;
+        banner("Gate unlocked!","The ancient lock releases. The royal gates are opening…");
+        beep([784,988,1175,1568,2093]);advance();
+      }
     }
-    if(elapsed>anim.duration+anim.turnDuration+650){anim.keys.forEach(k=>disposeTransientKey(k.mesh));anim.lock.visible=false;gateUnlockAnimations.splice(ai,1);state.open=false;state.gatePanelChapter=-1;banner('Gate unlocked!','The ancient lock releases. The royal gates are opening…');beep([784,988,1175,1568,2093]);advance();}
   }
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
