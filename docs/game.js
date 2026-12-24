@@ -339,7 +339,7 @@ function buildIsland(i) {
   promptCtx.fillStyle="rgba(25,17,10,.88)";promptCtx.beginPath();promptCtx.roundRect(8,8,624,96,24);promptCtx.fill();
   promptCtx.strokeStyle="#f4cc75";promptCtx.lineWidth=5;promptCtx.stroke();
   promptCtx.fillStyle="#ffe3a0";promptCtx.font="bold 30px Georgia";promptCtx.textAlign="center";promptCtx.textBaseline="middle";
-  promptCtx.fillText("PICK IT UP TO UNLOCK YOUR GATE",320,56);
+  promptCtx.fillText("PICK THE KEY",320,56);
   const promptTexture=new THREE.CanvasTexture(promptCanvas);promptTexture.colorSpace=THREE.SRGBColorSpace;
   const keyPrompt=new THREE.Sprite(new THREE.SpriteMaterial({map:promptTexture,transparent:true,depthTest:false}));
   keyPrompt.position.set(0,1.55,.08);keyPrompt.scale.set(2.65,.47,1);keyPrompt.visible=false;chestModel.add(keyPrompt);
@@ -1292,7 +1292,7 @@ function frame(t) {
     chest.lidPivot.rotation.y=Math.sin(p*Math.PI)*.035;
     chest.halo.material.opacity=.98-.36*p;
     chest.light.intensity=2.35-.55*p;
-    if(p>=1){chest.opening=false;chest.opened=true;state.open=false;beep([784,988,1175,1568,1760]);showTrial("boxReward",chest.index);}
+    if(p>=1){chest.opening=false;chest.opened=true;state.open=false;beep([784,988,1175,1568,1760]);}
   }});
   for(let ai=gateUnlockAnimations.length-1;ai>=0;ai--){
     const anim=gateUnlockAnimations[ai],elapsed=t-anim.started,p=Math.min(1,elapsed/anim.duration),eased=1-Math.pow(1-p,3);
