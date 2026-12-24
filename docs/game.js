@@ -9,6 +9,7 @@ const END = gateZ(N-1) - 30;   // great hall
 const state = { language: "go", address: "", solved: 0, open: false, playing: false, save: false, coins: 0, health: 3, invulnerableUntil: 0, hurtUntil: 0, wallTrialDone:false,
   keys: new Set(), firstKeys: new Set(), codeKeys: new Set(), submitted: new Set(), seen: new Set(), learned: new Set(), stay: false, won: false, offering:false, learning:false, challenge:false, challengeLevel:"beginner", hintActive:false };
 const cam = { x: 0, y: 2.3, z: 6, yaw: 0, pitch: -0.04 };
+let chestCameraBlend = 0;
 const keys = {};
 
 let renderer;
@@ -331,7 +332,7 @@ function buildIsland(i) {
   const lidTop=new THREE.Mesh(new THREE.BoxGeometry(1.48,.055,.94),woodLight);lidTop.position.set(0,.385,.56);lidPivot.add(lidTop);
   for(const x of [-.79,.79]){const band=new THREE.Mesh(new THREE.BoxGeometry(.09,.46,1.18),goldTrim);band.position.set(x,.16,.56);lidPivot.add(band);}
   const lidRidge=new THREE.Mesh(new THREE.BoxGeometry(1.5,.06,.07),goldTrim);lidRidge.position.set(0,.41,.56);lidPivot.add(lidRidge);
-  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.66);insideKey.position.set(0,.49,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
+  const insideKey=makeRoyalKey("gold");insideKey.scale.setScalar(.54);insideKey.position.set(0,.505,.02);insideKey.rotation.set(Math.PI/2,0,0);chestModel.add(insideKey);
   const chestBaseY=chestModel.position.y;
   const chestHalo=add(new THREE.TorusGeometry(.92,.028,6,18),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.52}),chestX,.05,chestZ,chestGroup);chestHalo.rotation.x=Math.PI/2;
   // A thin floor ring marks the exact no-entry edge of the chest interaction space.
@@ -1165,8 +1166,17 @@ function frame(t) {
     const nextScale=frameTimeAverage>25?Math.max(0.8,renderScale-0.08):frameTimeAverage<18?Math.min(Math.min(devicePixelRatio||1,1.1),renderScale+0.025):renderScale;
     if(Math.abs(nextScale-renderScale)>.001){renderScale=nextScale;applyRenderSize();}
   }
-  camera.position.set(cam.x, cam.y||2.3, cam.z);
-  camera.rotation.set(cam.pitch, -cam.yaw, 0);
+  // Smoothly lift the camera into a gentle overhead chest view as the player approaches.
+  const nearestChest=treasureChests.reduce((best,chest)=>{
+    const d=Math.hypot(cam.x-chest.x,cam.z-chest.z);
+    return !best||d<best.distance?{chest,distance:d}:best;
+  },null);
+  const chestViewTarget=state.playing&&nearestChest&&nearestChest.distance<6.2?1:0;
+  chestCameraBlend+=(chestViewTarget-chestCameraBlend)*Math.min(1,dt*2.8);
+  const cameraY=(cam.y||2.3)+chestCameraBlend*1.9;
+  const cameraPitch=cam.pitch+chestCameraBlend*.48;
+  camera.position.set(cam.x,cameraY,cam.z);
+  camera.rotation.set(cameraPitch,-cam.yaw,0);
   for(let ri=rewardKeyAnimations.length-1;ri>=0;ri--){
     const anim=rewardKeyAnimations[ri],p=Math.min(1,(t-anim.started)/anim.duration),q=1-p;
     const target=getKeyBadgeWorldTarget();
