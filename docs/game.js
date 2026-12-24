@@ -628,7 +628,8 @@ function createCompanionKey(x,y,z,kind="gold"){
   const halo=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:chestKey?0x9eeeff:0xffe58a,size:.13,transparent:true,opacity:.98,depthWrite:false,sizeAttenuation:true}));
   halo.geometry.setAttribute("position",new THREE.Float32BufferAttribute(fireflyPositions,3));key.add(halo);
   const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0x9eeeff:0xfff1a1,transparent:true,opacity:1}));
-  sparkle.position.set(.34,.48,.05);key.add(sparkle);\n  const keyGlow=new THREE.PointLight(chestKey?0x28cfff:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
+  sparkle.position.set(.34,.48,.05);key.add(sparkle);
+  const keyGlow=new THREE.PointLight(chestKey?0x28cfff:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
   key.position.set(x,y,z);scene.add(key);return key;
 }
 function disposeTransientKey(key){
