@@ -588,17 +588,17 @@ function showGatePanel(){
 
 function applyKeyFinish(key,kind="gold"){
  const blue=kind==="chest"||kind==="blue";
- const main=blue?0x168ee8:0xf4bd35;
- const glow=blue?0x0756b8:0x9a5b08;
+ const main=blue?0x168fff:0xffc52e;
+ const glow=blue?0x087dff:0xffa900;
  key.traverse(node=>{
   if(!node.isMesh)return;
   const finish=material=>{
    const m=material.clone();
    if(m.color)m.color.setHex(main);
    if("metalness" in m)m.metalness=.94;
-   if("roughness" in m)m.roughness=.17;
+   if("roughness" in m)m.roughness=.12;
    if(m.emissive)m.emissive.setHex(glow);
-   if("emissiveIntensity" in m)m.emissiveIntensity=.34;
+   if("emissiveIntensity" in m)m.emissiveIntensity=.9;
    return m;
   };
   node.material=Array.isArray(node.material)?node.material.map(finish):finish(node.material);
@@ -621,10 +621,10 @@ function makeRoyalKey(kind="gold"){
 function createCompanionKey(x,y,z,kind="gold"){
   const chestKey=kind==="chest";
   const key=makeRoyalKey(kind);key.userData.keyKind=kind;key.scale.setScalar(chestKey?.72:.64);
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.018,6,24),new THREE.MeshBasicMaterial({color:chestKey?0x68f3ff:0xffd66b,transparent:true,opacity:.78}));
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(.52,.028,8,32),new THREE.MeshBasicMaterial({color:chestKey?0x28cfff:0xffc52e,transparent:true,opacity:.98}));
   halo.position.y=.12;halo.rotation.x=Math.PI/2;key.add(halo);
-  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0xb5fbff:0xfff0a6,transparent:true,opacity:.9}));
-  sparkle.position.set(.34,.48,.05);key.add(sparkle);
+  const sparkle=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:chestKey?0x9eeeff:0xfff1a1,transparent:true,opacity:1}));
+  sparkle.position.set(.34,.48,.05);key.add(sparkle);\n  const keyGlow=new THREE.PointLight(chestKey?0x28cfff:0xffc52e,2.4,4.2);keyGlow.position.set(0,.28,.18);key.add(keyGlow);
   key.position.set(x,y,z);scene.add(key);return key;
 }
 function disposeTransientKey(key){
@@ -1249,6 +1249,23 @@ function frame(t) {
   gates.forEach((g,i)=>{
     const target=i<state.solved?1:0;
     g.userData.openProgress=Math.min(target,g.userData.openProgress+dt*1.35);
+    // Golden magical sheen while the gate begins to open.
+    if(target>0){
+      if(!g.userData.glowMaterials){
+        g.userData.glowMaterials=[];
+        g.traverse(node=>{
+          if(!node.isMesh)return;
+          const mats=Array.isArray(node.material)?node.material:[node.material];
+          mats.forEach(mat=>{if(mat&&mat.emissive)g.userData.glowMaterials.push({mat,color:mat.emissive.clone(),intensity:mat.emissiveIntensity||0});});
+        });
+      }
+      const pulse=Math.max(0,1-g.userData.openProgress*1.35);
+      g.userData.glowMaterials.forEach(({mat})=>{mat.emissive.set(0xffc044);mat.emissiveIntensity=.25+pulse*1.25;});
+      if(g.userData.openProgress>=1){
+        g.userData.glowMaterials.forEach(({mat,color,intensity})=>{mat.emissive.copy(color);mat.emissiveIntensity=intensity;});
+        g.userData.glowMaterials=null;
+      }
+    }
     g.children.forEach((hinge,j)=>{hinge.rotation.y=(j===0?-1:1)*g.userData.openProgress*1.28;});
   });
   if(palaceDoorTarget)palaceDoorProgress=Math.min(1,palaceDoorProgress+dt*1.8);
