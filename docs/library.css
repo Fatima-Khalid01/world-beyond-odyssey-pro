@@ -1,14 +1,8 @@
 /* The reading hall has its own canvas and is isolated from the adventure HUD. */
 body.library-active{overflow:hidden!important}
 #readingLibrary{position:fixed;inset:0;z-index:1000;background:#253641;color:#f4ead7;font:15px/1.55 "Segoe UI",system-ui,sans-serif;isolation:isolate}
-#readingLibrary.rl-hosted{background:transparent;pointer-events:none}
-#readingLibrary.rl-hosted button,#readingLibrary.rl-hosted dialog,#readingLibrary.rl-hosted .rl-touch{pointer-events:auto}
-body.library-active #hud,body.library-active #workshopInteract,body.library-active #workshopNavigation,
-body.library-active #workshopHelp,body.library-active #libraryDoorInteract,body.library-active #healthHud,
-body.library-active #tip,body.library-active #banner,body.library-active #touchControls,
+body.library-active #hud,body.library-active #healthHud,body.library-active #tip,body.library-active #banner,body.library-active #touchControls,
 body.library-active #companionKeyHud,body.library-active #performancePanel{display:none!important}
-#libraryDoorInteract{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);z-index:20;
-  border:1px solid #e0bb79;background:#23352f;color:#f8e4bb;border-radius:10px;padding:10px 16px;cursor:pointer}
 #readingLibrary *{box-sizing:border-box}
 #readingLibrary [hidden]{display:none!important}
 #readingLibrary .rl-view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}

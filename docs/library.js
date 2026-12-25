@@ -5,9 +5,7 @@ import { demos, readProgress, saveProgress, readingStageCount, finished, runDemo
 
 const escapeHTML = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let active=null;
-let entryHandler=null;
-export function setLibraryEntryHandler(handler){entryHandler=handler;}
-export function openReadingLibrary(initial="python",host=null) {
+export function openReadingLibrary(initial="python") {
   if(active)return;
   const previous=document.activeElement;
   const root=document.createElement("section");root.id="readingLibrary";
@@ -21,20 +19,14 @@ export function openReadingLibrary(initial="python",host=null) {
     <footer class="rl-controls">W A S D / arrows · Walk <b>·</b> Drag · Look <b>·</b> E · Read <b>·</b> M · Directory</footer>
     <div class="rl-touch" aria-label="Movement controls"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div>
     <dialog class="rl-dialog" aria-labelledby="rl-heading"></dialog>`;
-  if(host){
-    root.classList.add("rl-hosted");root.querySelector("canvas").remove();
-    root.querySelector("[data-exit]").textContent="Back to courtyard";
-  }
   document.body.appendChild(root);document.body.classList.add("library-active");
   active=root;
-  const canvas=host?.canvas||root.querySelector("canvas"), dialog=root.querySelector("dialog");
+  const canvas=root.querySelector("canvas"), dialog=root.querySelector("dialog");
   const prompt=root.querySelector(".rl-interact"), status=root.querySelector(".rl-progress");
   let storage=null;
   try{storage=window.localStorage;}catch{/* Private browsing may block storage. */}
   let lang=initial==="go"?"go":"python", progress=readProgress(storage,libraryShelves);
-  let world=null, renderer=host?.renderer||null, camera=host?.camera||new THREE.PerspectiveCamera(66,1,.08,110);
-  const savedRenderer=host?{autoUpdate:renderer.shadowMap.autoUpdate,type:renderer.shadowMap.type,
-    enabled:renderer.shadowMap.enabled,exposure:renderer.toneMappingExposure}:null;
+  let world=null, renderer=null, camera=new THREE.PerspectiveCamera(66,1,.08,110);
   let x=0,z=18.7,yaw=0,pitch=-.035,keys={},drag=null,nearest=null,frame=0,last=0;
   let lessonIndex=0,stage=0,mode="world",storageOK=true,dirty=true,lastView="";
   const label=l=>l==="go"?"Go":"Python";
@@ -48,7 +40,7 @@ export function openReadingLibrary(initial="python",host=null) {
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate=false;
-    if(!host)renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   }catch(error){console.warn("Library WebGL unavailable",error);}
   function rebuild(){
     if(world){world.dispose();world=null;}
@@ -159,13 +151,8 @@ export function openReadingLibrary(initial="python",host=null) {
     for(const event of ["pointerup","pointercancel","lostpointercapture"])
       canvas.removeEventListener(event,pointerEnd,true);
     world?.dispose();
-    if(host){
-      renderer.shadowMap.autoUpdate=savedRenderer.autoUpdate;
-      renderer.shadowMap.type=savedRenderer.type;renderer.shadowMap.enabled=savedRenderer.enabled;
-      renderer.shadowMap.needsUpdate=true;renderer.toneMappingExposure=savedRenderer.exposure;
-    }else{renderer?.dispose();renderer?.forceContextLoss();}
+    renderer?.dispose();renderer?.forceContextLoss();
     root.remove();document.body.classList.remove("library-active");active=null;
-    host?.onExit?.();
     previous?.focus?.();
   }
   root.addEventListener("click",e=>{
@@ -195,16 +182,14 @@ export function openReadingLibrary(initial="python",host=null) {
   window.addEventListener("keydown",down,true);window.addEventListener("keyup",up,true);
   window.addEventListener("blur",clearKeys);window.addEventListener("resize",resize);
   function pointerDown(e){
-    if(host)e.stopImmediatePropagation();
     if(dialog.open)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);
   }
   function pointerMove(e){
-    if(host)e.stopImmediatePropagation();
     if(!drag||drag.id!==e.pointerId)return;
     yaw-=(e.clientX-drag.x)*.0035;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-drag.y)*.0035));
     drag.x=e.clientX;drag.y=e.clientY;
   }
-  function pointerEnd(e){if(host)e.stopImmediatePropagation();drag=null;}
+  function pointerEnd(){drag=null;}
   canvas.addEventListener("pointerdown",pointerDown,true);
   canvas.addEventListener("pointermove",pointerMove,true);
   for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.addEventListener(event,pointerEnd,true);
@@ -240,12 +225,3 @@ export function openReadingLibrary(initial="python",host=null) {
   root.querySelector("[data-directory]").focus();
   if(!world)directory();
 }
-
-// Entry points are also available from each language's existing Learning Path.
-document.addEventListener("click",e=>{
-  const button=e.target.closest("[data-open-library]");
-  if(button){
-    if(entryHandler)entryHandler(button.dataset.openLibrary);
-    else openReadingLibrary(button.dataset.openLibrary);
-  }
-});

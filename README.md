@@ -6,7 +6,6 @@ A browser-based 3D adventure with two paths for Python and Go.
 
 - **Learning Path** opens Mountain Library for the selected language. Walk to the entrance and press **3**, then explore the topic banners or open **Reading path** with **M**. Press **E** near a banner to read. Each language has 24 volumes with everyday examples, code-line explanations and guided exploration. Use **Back to worlds** to return to the game menu.
 - **Challenge Path** opens the original game. Choose Beginner or Adventurous to explore the original realms and complete their coding challenges.
-- **Sunwater Workshop** remains available from the game menu.
 
 Mountain Library uses Three.js and guided simulations. It does not execute arbitrary Python or Go code. Progress for its reading volumes is saved in browser storage when available.
 

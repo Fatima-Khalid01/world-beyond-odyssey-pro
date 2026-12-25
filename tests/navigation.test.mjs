@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("world menu keeps original challenge controls and routes learning to the library",()=>{
   const index=read("docs/index.html"),game=read("docs/game.js");
-  for(const id of ["pythonStart","goStart","pythonChallenge","goChallenge","workshopStart"])
+  for(const id of ["pythonStart","goStart","pythonChallenge","goChallenge"])
     assert.ok(index.includes('id="'+id+'"'),id);
   assert.ok(index.includes('src="game.js?'));
   assert.ok(index.includes('"./mountain-library.html"'));

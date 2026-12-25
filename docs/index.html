@@ -216,28 +216,6 @@
 </head>
 <body>
 <canvas id="view" role="img" aria-label="The World Beyond 3D adventure. Use keyboard or touch controls to explore."></canvas>
-<link rel="stylesheet" href="workshop.css?v=2">
-<link rel="stylesheet" href="library.css?v=2">
-<button id="libraryDoorInteract" type="button" hidden>Enter Reading Library · E</button>
-<button id="workshopInteract" type="button" hidden>Interact · E</button>
-<dialog id="workshopDialog" aria-labelledby="workshopTitle"></dialog>
-<dialog id="workshopTutorial" aria-labelledby="tutorialTitle">
- <div class="wk-head"><span>SUNWATER WORKSHOP · FIELD GUIDE</span></div>
- <h2 id="tutorialTitle">Your mission: Restore the ancient waterwheel.</h2>
- <p>Follow the golden trail to the waterwheel console. Press E or select the interaction button when you are nearby.</p>
- <div class="wk-controls">
-  <span><kbd>W</kbd> Move forward</span><span><kbd>S</kbd> Move backward</span>
-  <span><kbd>A</kbd> Move left</span><span><kbd>D</kbd> Move right</span>
-  <span><kbd>Mouse</kbd> Drag to look around</span><span><kbd>E</kbd> Interact</span>
- </div>
- <p>Complete the five learning stages in Go or Python, then follow the prism waypoint to claim your discovery. Use the on-screen controls on touch devices.</p>
- <button id="tutorialStart" type="button">Start exploring →</button>
-</dialog>
-<div id="workshopNavigation" hidden>
- <div id="consoleMarker" class="wk-marker" hidden></div>
- <div id="prismMarker" class="wk-marker" hidden></div>
-</div>
-<button id="workshopHelp" type="button" hidden>Field guide</button>
 <div id="hud" hidden><span id="hudLabel">Gates</span> <b id="count"></b><div id="dots"></div><span id="goldLabel">🪙 Gold <b id="coins">0</b></span> &nbsp; <span id="key"></span><br><button id="perfToggle" type="button" aria-controls="performancePanel">FPS</button><button id="exitGame">Exit to worlds</button> </div>
 <div id="companionKeyHud" hidden aria-live="polite"><span class="key-hud-icon">🔑</span><span class="key-hud-label"></span></div>
 <div id="performancePanel" hidden role="status" aria-live="polite"><strong>PERFORMANCE MONITOR</strong><span id="performanceStats">Waiting for the first frame…</span></div>
@@ -254,7 +232,6 @@
  <div class="start-mark" aria-hidden="true"><span class="crest"></span></div><h2>The World Beyond</h2>
  <p>One beautiful 3D universe. Two ways to master code. One unforgettable adventure.</p>
  <p id="loading">Building the world...</p>
- <section class="workshop-entry"><div><strong>Sunwater Workshop</strong><br><small>Explore a connected courtyard and restore its waterwheel through code.</small></div><button id="workshopStart" disabled>Explore the workshop →</button></section>
  <div class="start-choices">
   <section class="choice-card language-card python-card"><div class="choice-art botanical-art" aria-hidden="true"></div><h3>Python Path</h3><p>Enter the Emerald Grove. Learn Python through magical scrolls, coding riddles and progressive challenges.</p><button id="pythonStart" class="path-button">Learning Path</button><button id="pythonChallenge" class="secondary-path" disabled>Challenge Path</button></section>
   <section class="choice-card language-card go-card"><div class="choice-art palace-art" aria-hidden="true"></div><h3>Go · Royal Kingdom</h3><p>Explore a grand land kingdom with ivory palaces, golden courtyards, flower gardens and fountains. A whole new world for Go.</p><button id="goStart" class="path-button">Learning Path</button><button id="goChallenge" class="secondary-path" disabled>Challenge Path</button></section>
@@ -312,9 +289,22 @@
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 
 <script src="chambers.js"></script>
-<script type="module" src="library.js?v=2"></script>
-<script type="module" src="game.js?v=20261225-library-door"></script>
+<script type="module" src="game.js?v=20261225-clean-world"></script>
 <script type="module">
+  // Load the optional reading hall only when an older academy link is used.
+  document.addEventListener("click", async event => {
+    const button=event.target.closest("[data-open-library]");
+    if(!button)return;
+    if(!document.getElementById("legacyLibraryStyles")){
+      const link=document.createElement("link");
+      link.id="legacyLibraryStyles";link.rel="stylesheet";link.href="./library.css?v=3";
+      document.head.appendChild(link);
+    }
+    try{
+      const library=await import("./library.js?v=3");
+      library.openReadingLibrary(button.dataset.openLibrary);
+    }catch(error){console.error("Reading library could not open",error);}
+  });
   function openMountainLearning(language) {
     const url = new URL("./mountain-library.html", location.href);
     url.searchParams.set("language", language);
